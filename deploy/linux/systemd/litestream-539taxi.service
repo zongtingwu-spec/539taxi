@@ -1,0 +1,17 @@
+[Unit]
+Description=Litestream replication for 539taxi SQLite DB
+After=network-online.target taxi.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=taxi
+Group=taxi
+ExecStart=/usr/bin/litestream replicate -config /etc/litestream.yml
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
+

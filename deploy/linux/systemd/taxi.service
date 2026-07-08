@@ -1,0 +1,19 @@
+[Unit]
+Description=539taxi FastAPI app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=taxi
+Group=taxi
+WorkingDirectory=/opt/539taxi/app
+EnvironmentFile=/opt/539taxi/.env
+ExecStart=/opt/539taxi/app/.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000 --no-access-log
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
+

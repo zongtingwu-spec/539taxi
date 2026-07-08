@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-font-smoothing:antialiased; }
+  body{ font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
+  .canvas{ width:1180px; padding:28px 34px 32px; background:linear-gradient(135deg,#f4f7fb,#e8eef6); color:#10243a; }
+  h1{ font-size:28px; text-align:center; letter-spacing:1px; }
+  .sub{ text-align:center; font-size:16px; color:#5a708a; margin-top:6px; }
+  .legend{ display:flex; gap:14px; justify-content:center; margin:16px 0 4px; flex-wrap:wrap; }
+  .lg{ font-size:14px; font-weight:700; padding:4px 12px; border-radius:20px; color:#fff; }
+  .lg.have{ background:#7a8aa0; } .lg.buy{ background:#10a05a; } .lg.tech{ background:#ef8a17; } .lg.me{ background:#2563eb; }
+  .sec{ background:#fff; border-radius:18px; padding:18px 20px; margin-top:18px; box-shadow:0 3px 14px rgba(20,40,70,.08); }
+  .sec h2{ font-size:18px; color:#13314f; margin-bottom:14px; }
+  /* flow */
+  .flow{ display:flex; align-items:stretch; justify-content:center; gap:0; }
+  .node{ width:150px; border-radius:14px; padding:12px 8px; text-align:center; border:2px solid; position:relative; }
+  .node .ic{ font-size:30px; line-height:1; }
+  .node .nm{ font-size:16px; font-weight:800; margin-top:6px; }
+  .node .pw{ font-size:11.5px; color:#5a708a; margin-top:5px; line-height:1.35; }
+  .node .tag{ position:absolute; top:-11px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:800; color:#fff; padding:2px 9px; border-radius:10px; white-space:nowrap; }
+  .node.have{ border-color:#c2ccd9; background:#f7f9fc; } .node.have .tag{ background:#7a8aa0; }
+  .node.buy{ border-color:#10a05a; background:#eafaf1; } .node.buy .tag{ background:#10a05a; }
+  .node.end{ border-color:#c2ccd9; background:#f7f9fc; } .node.end .tag{ background:#7a8aa0; }
+  .arrow{ flex:1 1 auto; min-width:64px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding-top:8px; }
+  .arrow .lbl{ font-size:12.5px; font-weight:800; color:#33475e; text-align:center; line-height:1.3; }
+  .arrow .ln{ width:100%; height:3px; background:#9fb0c4; position:relative; margin-top:5px; }
+  .arrow .ln::after{ content:"▶"; position:absolute; right:-4px; top:-8px; color:#9fb0c4; font-size:14px; }
+  .arrow.tech .ln{ background:#ef8a17; } .arrow.tech .ln::after{ color:#ef8a17; }
+  .arrow.tech .lbl{ color:#c96f00; }
+  /* wiring */
+  .wgrid{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .wcol h3{ font-size:15px; text-align:center; background:#13314f; color:#fff; border-radius:10px; padding:7px; margin-bottom:10px; }
+  .wrow{ display:flex; align-items:center; margin-bottom:9px; }
+  .wL{ width:74px; text-align:center; font-size:17px; font-weight:900; background:#eef2f7; border:2px solid #d6deea; border-radius:9px; padding:9px 4px; }
+  .wM{ flex:1 1 auto; text-align:center; font-size:13px; font-weight:800; position:relative; }
+  .wM .bar{ height:5px; border-radius:3px; margin-top:4px; }
+  .wR{ width:128px; text-align:center; font-size:16px; font-weight:900; border-radius:9px; padding:7px 4px; }
+  .wR small{ display:block; font-size:11.5px; font-weight:700; color:#5a708a; }
+  .green .bar{ background:#10a05a; } .green{ color:#0a7a43; } .wR.green{ background:#eafaf1; border:2px solid #10a05a; }
+  .red .bar{ background:#e23b3b; } .red{ color:#c22; } .wR.red{ background:#fdeeee; border:2px solid #e23b3b; }
+  .blk .bar{ background:#33475e; } .blk{ color:#33475e; } .wR.blk{ background:#eef2f7; border:2px solid #33475e; }
+  .nc{ color:#999; } .wR.nc{ background:#f3f3f3; border:2px dashed #bbb; color:#999; }
+  .spk{ margin-top:10px; padding-top:12px; border-top:1px dashed #d6deea; display:flex; align-items:center; gap:10px; justify-content:center; font-size:14.5px; font-weight:800; }
+  .spk .b{ background:#a855f7; color:#fff; border-radius:8px; padding:7px 12px; }
+  .warn{ margin-top:12px; background:#fff7e6; border:1.5px solid #f0c060; border-radius:10px; padding:10px 14px; font-size:14px; color:#8a5a00; font-weight:700; }
+  .pw3{ display:flex; gap:14px; margin-top:4px; }
+  .pwbox{ flex:1; background:#f7f9fc; border:1.5px solid #dde4ee; border-radius:12px; padding:12px 14px; font-size:14px; }
+  .pwbox b{ color:#13314f; } .pwbox span{ color:#5a708a; }
+  .foot{ text-align:center; margin-top:18px; font-size:14px; color:#5a708a; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>南昌 AI 上無線電 — 測試環境接線圖</h1>
+  <div class="sub">電腦講話 → 自動上無線電，全車隊聽到 ‧ 這張是給你自己看懂的</div>
+
+  <div class="legend">
+    <span class="lg have">⬜ 已有</span>
+    <span class="lg buy">🛒 你買</span>
+    <span class="lg tech">🔧 師傅做</span>
+    <span class="lg me">💻 我做(軟體)</span>
+  </div>
+
+  <!-- 訊號鏈路 -->
+  <div class="sec">
+    <h2>① 整條訊號怎麼走</h2>
+    <div class="flow">
+      <div class="node have"><span class="tag">已有</span><div class="ic">💻</div><div class="nm">電腦</div><div class="pw">裝 Asterisk/AI（我做）</div></div>
+      <div class="arrow"><div class="lbl">網路 / SIP</div><div class="ln"></div></div>
+      <div class="node buy"><span class="tag">你買</span><div class="ic">📦</div><div class="nm">HT813</div><div class="pw">ATA 語音閘道<br>變壓器(附)</div></div>
+      <div class="arrow"><div class="lbl">電話線<br>RJ11</div><div class="ln"></div></div>
+      <div class="node have"><span class="tag">已有</span><div class="ic">📟</div><div class="nm">EC-510B</div><div class="pw">電話介接器<br>電源:師傅配</div></div>
+      <div class="arrow tech"><div class="lbl">①訊號線<br>②喇叭線<br><b>(師傅做)</b></div><div class="ln"></div></div>
+      <div class="node have"><span class="tag">已有</span><div class="ic">📻</div><div class="nm">TM-733</div><div class="pw">無線電<br>13.8V 電源</div></div>
+      <div class="arrow"><div class="lbl">RF<br>(空中)</div><div class="ln"></div></div>
+      <div class="node end"><span class="tag">驗證用</span><div class="ic">🔊</div><div class="nm">手扒機</div><div class="pw">聽 AI 有沒有<br>發出去</div></div>
+    </div>
+  </div>
+
+  <!-- 自製訊號線 -->
+  <div class="sec">
+    <h2>② 師傅要做的「訊號線」接法（最關鍵）</h2>
+    <div class="wgrid">
+      <div class="wcol">
+        <h3>EC-510B（後面 TRX 圓8-pin）</h3>
+        <div class="wrow"><div class="wL">MIC</div><div class="wM green">送音訊<div class="bar"></div></div><div class="wR green">6<small>MIC 音訊</small></div></div>
+        <div class="wrow"><div class="wL">PTT</div><div class="wM red">壓發射<div class="bar"></div></div><div class="wR red">4<small>PTT</small></div></div>
+        <div class="wrow"><div class="wL">GND</div><div class="wM blk">地<div class="bar"></div></div><div class="wR blk">3 ＋ 5<small>GND＋MIC地</small></div></div>
+        <div class="wrow"><div class="wL">+5V</div><div class="wM nc">✗ 不接<div class="bar" style="background:#ccc"></div></div><div class="wR nc">—<small>不要接</small></div></div>
+      </div>
+      <div class="wcol">
+        <h3>TM-733（前面 mic 模組8-pin）→ 對應腳</h3>
+        <div style="font-size:14px;color:#33475e;line-height:1.9;padding:6px 10px;background:#f7f9fc;border-radius:10px;border:1.5px solid #dde4ee">
+          <b>Kenwood 標準麥克風腳位：</b><br>
+          6 = MIC 音訊　／　4 = PTT<br>
+          3 = GND　／　5 = MIC 地<br>
+          <span style="color:#c22;font-weight:800">⚠️ 2 腳是 +8V，千萬別接！</span><br>
+          1 = UP　7 = 空　8 = DOWN（都不用）
+        </div>
+        <div class="spk">
+          <span class="b">EC-510B<br>TRX-SP 3.5mm</span>
+          <span style="color:#a855f7;font-size:20px">━━▶</span>
+          <span class="b">TM-733<br>喇叭孔 3.5mm</span>
+        </div>
+        <div style="text-align:center;font-size:12.5px;color:#5a708a;margin-top:6px">喇叭線：一般 3.5mm 音源線即可</div>
+      </div>
+    </div>
+    <div class="warn">⚠️ EC-510B 端哪支實體腳是 MIC/PTT/GND → 板子上有絲印標字（看 PCB 照片），師傅順著線量通斷對腳就好。</div>
+  </div>
+
+  <!-- 電源 -->
+  <div class="sec">
+    <h2>③ 電源（師傅一起配）</h2>
+    <div class="pw3">
+      <div class="pwbox"><b>📦 HT813</b><br><span>變壓器隨機附</span></div>
+      <div class="pwbox"><b>📟 EC-510B</b><br><span>先看機身吃幾V（多半12V），師傅配</span></div>
+      <div class="pwbox"><b>📻 TM-733</b><br><span>13.8V 電源供應器，至少 ~10A</span></div>
+    </div>
+  </div>
+
+  <div class="foot">帶去師傅那：EC-510B ＋ TM-733 ＋ 這張圖 ＋ PCB 照片　｜　HT813 你網購、機器拿回來後我裝軟體</div>
+</div>
+</body>
+</html>

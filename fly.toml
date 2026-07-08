@@ -1,0 +1,31 @@
+# Fly.io 部署設定 — 南昌派遣（免費版，無 AI）
+# 部署：fly launch（首次，會用此檔）→ 之後改版只要 fly deploy
+app = "nanchang-dispatch"
+primary_region = "nrt"   # 東京，離台灣最近
+
+[build]
+
+[env]
+  DEMO_MODE = "0"            # 正式上線：關閉 demo 權限放寬
+  TAXI_DB = "/data/taxi.db"  # 資料庫放持久磁碟
+  LINE_BASE_URL = "https://539taxi.jinti.studio"
+  LINE_BOOK_URL = "https://539taxi.jinti.studio/line-demo"
+  LINE_LIFF_URL = "https://liff.line.me/2010462659-jF8zfILn"
+  LINE_VERIFY_PHONE = "038521712"
+  LINE_VERIFY_DISPLAY = "03-852-1712"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"       # 正式上線保持常駐，避免電話/LINE webhook 冷啟動
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+# 持久磁碟：讓 taxi.db 不會因重新部署而消失
+[mounts]
+  source = "taxi_data"
+  destination = "/data"

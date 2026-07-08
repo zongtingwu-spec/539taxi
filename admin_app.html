@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>南昌派遣 · 後台調度台</title>
+<style>
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --brand:#06C167;--brand2:#04A857;--grad:linear-gradient(135deg,#06C167,#04A857);
+    --bg:#0F1320;--panel:#171C2C;--panel2:#1E2436;--ink:#E8EDF7;--gray:#8A93A8;
+    --line:rgba(255,255,255,.08);--idle:#34D399;--busy:#FBBF24;--off:#64748B;--red:#FB7185;
+    --blue:#60A5FA;--purple:#A78BFA;
+  }
+  body{ font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); display:flex; min-height:100vh; }
+
+  /* sidebar */
+  .side{ width:210px; background:var(--panel); border-right:1px solid var(--line); padding:18px 12px;
+    display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; }
+  .logo{ font-size:18px; font-weight:900; padding:8px 12px 18px; display:flex; align-items:center; gap:9px; }
+  .logo .dot{ width:11px; height:11px; border-radius:50%; background:var(--idle); box-shadow:0 0 10px var(--idle); }
+  .nav{ display:flex; align-items:center; gap:10px; padding:11px 13px; border-radius:11px; cursor:pointer;
+    color:var(--gray); font-weight:700; font-size:14.5px; }
+  .nav:hover{ background:var(--panel2); color:var(--ink); }
+  .nav.on{ background:var(--grad); color:#fff; }
+  .nav .ic{ font-size:17px; }
+  .side .foot{ margin-top:auto; font-size:11px; color:var(--gray); padding:10px 12px; line-height:1.5; }
+  .modepill{ margin:0 8px; padding:9px 11px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:11px; font-size:12px; }
+  .modepill b{ color:var(--brand); }
+
+  /* main */
+  .main{ flex:1; padding:22px 26px; overflow-y:auto; max-width:1180px; }
+  h1{ font-size:21px; font-weight:900; margin-bottom:3px; }
+  .sub{ color:var(--gray); font-size:13px; margin-bottom:18px; }
+  .screen{ display:none; }
+  .screen.on{ display:block; animation:fade .25s ease; }
+  @keyframes fade{ from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+  .cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:22px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .card .n{ font-size:30px; font-weight:900; line-height:1; }
+  .card .l{ color:var(--gray); font-size:12.5px; margin-top:7px; }
+  .card.accent .n{ color:var(--brand); }
+  .rings{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; margin-bottom:22px; }
+  .ringcard{ background:radial-gradient(circle at 50% 42%,rgba(6,193,103,.12),transparent 62%),var(--panel);
+    border:1px solid var(--line); border-radius:18px; padding:16px 14px; text-align:center; position:relative; overflow:hidden; }
+  .ringcard::before{ content:""; position:absolute; inset:-35%; background:conic-gradient(from 120deg,transparent,rgba(96,165,250,.08),transparent,rgba(6,193,103,.08),transparent); animation:spin 10s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .ring{ --p:0; --clr:var(--brand); width:118px; height:118px; margin:0 auto 10px; border-radius:50%; position:relative;
+    background:conic-gradient(var(--clr) calc(var(--p)*1%), rgba(255,255,255,.08) 0); box-shadow:0 0 24px rgba(6,193,103,.12); }
+  .ring::before{ content:""; position:absolute; inset:10px; border-radius:50%; background:var(--panel); border:1px solid rgba(255,255,255,.06); }
+  .ring::after{ content:""; position:absolute; inset:22px; border-radius:50%; border:1px solid rgba(255,255,255,.08); }
+  .ring .rv{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:1; font-weight:900; font-size:22px; }
+  .ring .rv small{ font-size:10px; color:var(--gray); font-weight:800; margin-top:3px; }
+  .ringcard .rl{ position:relative; z-index:1; color:var(--gray); font-size:12.5px; font-weight:800; }
+  .lockline{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; color:var(--gray); font-size:13px; }
+  .metricpill{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 13px; color:var(--ink); font-weight:900; }
+  .server-head{ display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .server-state{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; font-weight:900; background:var(--panel2); border:1px solid var(--line); }
+  .server-state .dot{ width:9px; height:9px; border-radius:50%; background:var(--idle); box-shadow:0 0 10px var(--idle); }
+  .server-state.warn .dot{ background:var(--busy); box-shadow:0 0 10px var(--busy); }
+  .server-state.danger .dot{ background:var(--red); box-shadow:0 0 10px var(--red); }
+  .server-state.warn{ color:var(--busy); }
+  .server-state.danger{ color:var(--red); }
+  .server-kv{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  .server-kv div{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:13px; color:var(--gray); }
+  .server-kv b{ display:block; color:var(--ink); margin-top:4px; font-size:15px; }
+  .server-issues{ display:flex; flex-direction:column; gap:8px; }
+  .server-issue{ border-radius:12px; padding:10px 12px; font-size:13px; font-weight:800; border:1px solid var(--line); background:var(--panel2); }
+  .server-issue.warn{ color:var(--busy); border-color:rgba(251,191,36,.35); background:rgba(251,191,36,.1); }
+  .server-issue.danger{ color:#fecdd3; border-color:rgba(251,113,133,.45); background:rgba(251,113,133,.12); }
+
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin-bottom:20px; }
+  .panel h2{ font-size:15px; font-weight:800; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .panel h2 .tag{ font-size:11px; font-weight:700; color:var(--gray); background:var(--panel2); padding:2px 9px; border-radius:100px; }
+
+  table{ width:100%; border-collapse:collapse; }
+  th{ text-align:left; font-size:12px; color:var(--gray); font-weight:700; padding:9px 10px; border-bottom:1px solid var(--line); }
+  td{ padding:11px 10px; border-bottom:1px solid var(--line); font-size:13.5px; }
+  tr:last-child td{ border-bottom:none; }
+  .empty{ text-align:center; color:var(--gray); padding:34px; font-size:13px; }
+  .addr-flag-row td{ background:rgba(251,113,133,.08); }
+  .addr-state{ display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:136px; }
+  .addr-flag{ display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:8px;
+    color:#fecdd3; background:rgba(251,113,133,.16); border:1px solid rgba(251,113,133,.38);
+    font-size:11.5px; font-weight:900; white-space:nowrap; }
+  .addr-note{ color:var(--gray); font-size:11.5px; font-weight:700; line-height:1.45; }
+  .addr-corrected{ color:var(--brand2); font-size:11.5px; font-weight:800; line-height:1.45; }
+  .addr-learned{ color:var(--gray); font-size:11.5px; font-weight:700; margin-top:5px; line-height:1.45; }
+
+  .pill{ display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:800; padding:3px 10px; border-radius:100px; }
+  .pill .d{ width:7px; height:7px; border-radius:50%; }
+  .pill.idle{ background:rgba(52,211,153,.14); color:var(--idle); } .pill.idle .d{ background:var(--idle); }
+  .pill.busy{ background:rgba(251,191,36,.14); color:var(--busy); } .pill.busy .d{ background:var(--busy); }
+  .pill.off{ background:rgba(100,116,139,.18); color:#94A3B8; } .pill.off .d{ background:var(--off); }
+  .pos{ font-weight:800; color:var(--brand); }
+  .leadtag{ font-size:10.5px; font-weight:800; color:#fff; background:var(--purple); padding:2px 7px; border-radius:6px; margin-left:6px; }
+  .rtag{ font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:6px; margin-left:6px; }
+  .rtag.dsp{ color:#fff; background:var(--blue); } .rtag.adm{ color:#fff; background:#F472B6; }
+  .tog{ cursor:pointer; display:inline-block; padding:6px 16px; border-radius:100px; font-weight:800; font-size:12.5px;
+    background:var(--panel2); border:1px solid var(--line); color:var(--gray); user-select:none; transition:.15s; }
+  .tog:hover{ border-color:var(--brand2); }
+  .tog.on{ background:var(--grad); color:#fff; border-color:transparent; }
+  .permset{ display:flex; flex-wrap:wrap; gap:6px; min-width:190px; }
+  .permset .tog{ padding:5px 10px; font-size:11.5px; }
+  .permset .tog.ai.on{ background:linear-gradient(135deg,#F59E0B,#D97706); }
+  .permset .tog.navp.on{ background:linear-gradient(135deg,#06B6D4,#2563EB); }
+
+  .dbt{ display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border-radius:9px; cursor:pointer; font-size:13.5px; font-weight:700; color:var(--gray); margin-bottom:2px; }
+  .dbt:hover{ background:var(--panel2); color:var(--ink); }
+  .dbt.on{ background:var(--grad); color:#fff; }
+  .dbt span{ font-size:11px; opacity:.85; background:rgba(0,0,0,.18); padding:1px 7px; border-radius:100px; }
+  .dbwrap{ overflow:auto; max-height:calc(100vh - 230px); border-radius:10px; }
+  .dbtable{ font-size:12.5px; white-space:nowrap; }
+  .dbtable th{ position:sticky; top:0; background:var(--panel2); z-index:1; }
+  .dbtable td{ font-family:ui-monospace,"Cascadia Code",monospace; }
+
+  .btn{ border:none; border-radius:10px; padding:9px 15px; font-size:13px; font-weight:800; font-family:inherit; cursor:pointer; }
+  .btn.p{ background:var(--grad); color:#fff; }
+  .btn.g{ background:var(--panel2); color:var(--ink); border:1px solid var(--line); }
+  .btn.sm{ padding:6px 11px; font-size:12px; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  input,select{ background:var(--panel2); border:1px solid var(--line); color:var(--ink); border-radius:10px;
+    padding:10px 13px; font-size:13.5px; font-family:inherit; outline:none; }
+  input:focus,select:focus{ border-color:var(--brand); }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+  .order{ background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:15px 17px; margin-bottom:12px; }
+  .order .pk{ font-size:18px; font-weight:900; }
+  .order .ph{ color:var(--gray); font-size:13px; margin-top:3px; }
+  .order .su{ margin:11px 0; font-size:12.5px; color:var(--gray); }
+  .order .su b{ color:var(--ink); }
+  .chip{ display:inline-block; background:rgba(96,165,250,.16); color:var(--blue); font-size:12px; font-weight:700;
+    padding:3px 10px; border-radius:100px; margin:2px 4px 2px 0; }
+  .sorthead{ display:inline-flex; align-items:center; gap:5px; cursor:pointer; user-select:none; color:var(--gray); font-weight:900; }
+  .sorthead:hover,.sorthead.on{ color:var(--brand); }
+  .sorthead .arr{ font-size:10px; opacity:.9; }
+  .tag{ display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; background:var(--panel2); color:var(--gray); font-size:12px; font-weight:800; }
+
+  .modegrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+  .mode{ background:var(--panel2); border:2px solid var(--line); border-radius:14px; padding:16px; cursor:default; transition:.18s; }
+  .mode:hover{ border-color:var(--line); }
+  .mode.on{ border-color:var(--brand); box-shadow:0 0 18px rgba(6,193,103,.25); }
+  .mode .t{ font-size:15px; font-weight:900; }
+  .mode .d{ font-size:12px; color:var(--gray); margin-top:5px; line-height:1.5; min-height:34px; }
+  .mode .cur{ display:none; margin-top:9px; font-size:11px; font-weight:800; color:var(--brand); }
+  .mode.on .cur{ display:block; }
+  .mode .locked{ margin-top:9px; font-size:11px; color:var(--gray); font-weight:800; }
+  .wbar{ margin:8px 0; }
+  .wbar .top{ display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px; }
+  .wbar .top b{ color:var(--brand); }
+  .wbar .track{ height:9px; background:var(--panel2); border:1px solid var(--line); border-radius:100px; overflow:hidden; }
+  .wbar .fill{ height:100%; background:var(--grad); border-radius:100px; transition:width .4s; }
+</style>
+</head>
+<body>
+  <div class="side">
+    <div class="logo"><span class="dot"></span>南昌調度台</div>
+    <div class="nav on" data-s="dash"><span class="ic">📊</span>總覽</div>
+    <div class="nav" data-s="map"><span class="ic">🗺️</span>即時地圖</div>
+    <div class="nav" data-s="live"><span class="ic">📡</span>即時派車</div>
+    <div class="nav" data-s="drv"><span class="ic">🚕</span>司機管理</div>
+    <div class="nav" data-s="perm"><span class="ic">🔐</span>權限管理</div>
+    <div class="nav" data-s="ord"><span class="ic">📋</span>訂單紀錄</div>
+    <div class="nav" data-s="freq"><span class="ic">⭐</span>常客名單</div>
+    <div class="nav" data-s="addr"><span class="ic">✏️</span>地址修正</div>
+    <div class="nav" data-s="land"><span class="ic">📍</span>地標庫</div>
+    <div class="nav" data-s="resv"><span class="ic">📅</span>預約表</div>
+    <div class="nav" data-s="rev"><span class="ic">💰</span>營收</div>
+    <div class="nav" data-s="ai"><span class="ic">🧮</span>算力</div>
+    <div class="nav" data-s="elder"><span class="ic">👴</span>敬老結算</div>
+    <div class="nav" data-s="set"><span class="ic">⚙️</span>派車設定</div>
+    <div class="nav" data-s="sys"><span class="ic">🖥️</span>伺服器</div>
+    <div class="nav" data-s="db"><span class="ic">🗄️</span>資料庫</div>
+    <div class="nav" data-s="qa"><span class="ic">🎯</span>辨識校正</div>
+    <div class="nav" data-s="err"><span class="ic">🆘</span>錯誤回報</div>
+    <div class="nav" data-s="pay"><span class="ic">💳</span>繳費監控</div>
+    <!-- 辨識校正已併入「地址修正」 -->
+    <div class="modepill">派車模式<br><b id="sideMode">—</b></div>
+    <div class="nav" onclick="logout()" style="color:var(--red)"><span class="ic">🚪</span>登出</div>
+    <div class="foot">南昌派遣 版本 3.0<br>AI 智慧派車後台<br><span id="clock">—</span></div>
+  </div>
+  <script>async function logout(){ if(!confirm('確定要登出後台？'))return; await fetch('/api/auth/logout',{method:'POST'}); location.href='/admin/login'; }</script>
+
+  <div class="main">
+    <!-- 總覽 -->
+    <div class="screen on" id="dash">
+      <h1>總覽</h1><div class="sub">即時車隊狀態與今日營運</div>
+      <div class="cards">
+        <div class="card accent"><div class="n" id="cOnline">—</div><div class="l">上線車數</div></div>
+        <div class="card"><div class="n" id="cIdle">—</div><div class="l">空車待命</div></div>
+        <div class="card"><div class="n" id="cBroad">—</div><div class="l">廣播中訂單</div></div>
+        <div class="card"><div class="n" id="cTrip">—</div><div class="l">今日派遣趟</div></div>
+        <div class="card"><div class="n" id="cStreet">—</div><div class="l">今日攔馬趟</div></div>
+        <div class="card"><div class="n" id="cIncome">—</div><div class="l">今日派遣車資</div></div>
+        <div class="card accent"><div class="n" id="cFee">—</div><div class="l">今日派遣費收入</div></div>
+      </div>
+      <div class="panel" id="phoneModePanel">
+        <h2>📞 電話接聽模式 <span class="tag">四模式切換</span></h2>
+        <div style="font-size:15px;margin-bottom:10px">目前:<span id="phoneModeLabel" style="font-weight:800">—</span></div>
+        <div class="row" id="phoneModeBtns" style="gap:10px;flex-wrap:wrap"></div>
+        <div class="sub" id="phoneModeHint" style="margin-top:10px"></div>
+      </div>
+      <div class="panel" id="nocarPanel">
+        <h2>🔁 沒車自動回撥 <span class="tag">流標自動回撥客人</span></h2>
+        <div style="font-size:15px;margin-bottom:10px">目前:<span id="nocarLabel" style="font-weight:800">—</span></div>
+        <div class="row"><button class="btn" id="nocarBtn" onclick="toggleNocar()">—</button></div>
+        <div class="sub" style="margin-top:10px">開啟後:任何單沒司機接（流標）→ 系統自動撥客人手機、播「目前沒有車」語音。一單只撥一次。</div>
+      </div>
+      <div class="panel">
+        <h2>快速建單 <span class="tag">等同 AI 接到一通電話</span></h2>
+        <div class="row">
+          <input id="dPickup" placeholder="上車地點，例：文化五街 123 號" style="flex:1;min-width:220px">
+          <input id="dPhone" placeholder="來電號碼（可留空，自動產生）" style="width:220px">
+          <button class="btn p" onclick="makeOrder('dPickup','dPhone')">📞 建單並廣播</button>
+        </div>
+      </div>
+      <div class="panel" id="go539Panel">
+        <h2>🚗 539go 外部支援司機 <span class="tag">建立 / 審核名單</span></h2>
+        <div class="sub" style="margin-bottom:10px">開帳號後,司機用「車牌 + 預設密碼 0000」登入 539taxi.jinti.studio/go;審核「通過」才能接單。敬老碼填了才有敬老紀錄(539elder)。</div>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <input id="goName" placeholder="姓名" style="width:120px">
+          <input id="goPhone" placeholder="手機 09xxxxxxxx" style="width:150px">
+          <input id="goPlate" placeholder="車牌 ABC-1234" style="width:130px" oninput="this.value=this.value.toUpperCase()">
+          <input id="goVehicle" placeholder="車輛(選填)" style="width:120px">
+          <input id="goCode" placeholder="代號 例:支A3" style="width:110px">
+          <input id="goCard" placeholder="敬老碼(選填)" style="width:120px">
+          <select id="goReview" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"><option value="approved">通過(可接單)</option><option value="pending">待審核</option></select>
+          <button class="btn p" onclick="goAddDriver()">＋ 新增</button>
+        </div>
+        <div id="goAddMsg" style="font-size:13px;margin-top:8px"></div>
+        <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>姓名</th><th>車牌</th><th>代號</th><th>手機</th><th>審核</th><th>帳務</th><th>本月趟/應繳</th><th>退回</th><th>操作</th></tr></thead><tbody id="goDrvBody"><tr><td colspan="9" style="text-align:center;color:var(--gray)">載入中…</td></tr></tbody></table></div>
+      </div>
+      <script>
+      async function goAddDriver(){
+        var g=function(i){return (document.getElementById(i).value||"").trim();};
+        var b={name:g("goName"),phone:g("goPhone"),plate:g("goPlate"),vehicle:g("goVehicle"),code:g("goCode"),card_reader_id:g("goCard"),review_status:document.getElementById("goReview").value};
+        var m=document.getElementById("goAddMsg");
+        if(!b.name||!b.plate){ m.textContent="姓名 + 車牌必填"; m.style.color="#e11"; return; }
+        try{ var r=await (await fetch("/api/admin/go/drivers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json();
+          if(r&&r.ok){ m.textContent="✅ 已新增 "+b.name+"(密碼 0000)"; m.style.color="#0a0"; ["goName","goPhone","goPlate","goVehicle","goCode","goCard"].forEach(function(i){document.getElementById(i).value="";}); loadGoDrivers(); }
+          else { m.textContent="✗ "+((r&&r.error)||"新增失敗"); m.style.color="#e11"; }
+        }catch(e){ m.textContent="✗ 網路錯誤"; m.style.color="#e11"; }
+      }
+      async function goReview(gid,status){ try{ await fetch("/api/admin/go/drivers/"+gid+"/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:status})}); }catch(e){} loadGoDrivers(); }
+      async function loadGoDrivers(){
+        var tb=document.getElementById("goDrvBody"); if(!tb) return;
+        try{ var r=await (await fetch("/api/admin/go/drivers")).json(); var ds=(r&&r.drivers)||[];
+          var st={pending:"待審",approved:"✅通過",suspended:"⛔停權",rejected:"拒絕"}, bs={normal:"正常",owing:"欠費",blocked:"封鎖"};
+          tb.innerHTML = ds.length ? ds.map(function(d){
+            var act=(d.review_status!=="approved"?'<button class="btn g sm" onclick="goReview(\''+d.id+'\',\'approved\')">通過</button> ':'')+(d.review_status==="suspended"?'<button class="btn g sm" onclick="goReview(\''+d.id+'\',\'approved\')">恢復</button>':'<button class="btn sm" onclick="goReview(\''+d.id+'\',\'suspended\')">停權</button>');
+            return "<tr><td>"+(d.name||"")+(d.online?" 🟢":"")+"</td><td>"+(d.plate||"")+"</td><td><b>"+(d.code||"—")+"</b></td><td>"+(d.phone||"")+"</td><td>"+(st[d.review_status]||d.review_status||"")+"</td><td>"+(bs[d.billing_status]||d.billing_status||"")+"</td><td>"+(d.month_claims||0)+" / $"+(d.month_due||0)+"</td><td>"+(d.return_count||0)+"</td><td>"+act+"</td></tr>";
+          }).join("") : '<tr><td colspan="9" style="text-align:center;color:var(--gray)">還沒有外部司機</td></tr>';
+        }catch(e){ tb.innerHTML='<tr><td colspan="9" style="text-align:center;color:#e11">載入失敗</td></tr>'; }
+      }
+      loadGoDrivers(); setInterval(loadGoDrivers, 10000);
+      </script>
+    </div>
+
+    <!-- 即時地圖 -->
+    <div class="screen" id="elder">
+      <h1>👴 敬老結算</h1>
+      <div class="sub">敬老/愛心補助($50/趟·滿50·上限100)＋ 車行抽成(6%=南昌3.2+悠遊2.8) · 現金不算 · 每月重算</div>
+      <div class="row" style="margin:10px 0;gap:10px;align-items:center;flex-wrap:wrap">
+        <input id="enMonth" type="month" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)">
+        <button class="btn g sm" id="enRefresh">重新整理</button>
+        <button class="btn sm" id="enExpSwipe">📥 刷卡記錄明細 CSV</button>
+        <button class="btn sm" id="enExpBonus">📥 駕駛獎勵金 CSV</button>
+        <span id="enUpd" style="font-size:12px;color:var(--gray)"></span>
+      </div>
+      <div class="cards">
+        <div class="card accent"><div class="n" id="enTotSubsidy">—</div><div class="l">本月補助總額(發司機)</div></div>
+        <div class="card"><div class="n" id="enTotCompany">—</div><div class="l">南昌抽成(3.2%)</div></div>
+        <div class="card"><div class="n" id="enTotPayout">—</div><div class="l">司機應發總額</div></div>
+      </div>
+      <div class="panel">
+        <h2>每位司機（本月）</h2>
+        <table><thead><tr><th>司機</th><th>敬老</th><th>愛心</th><th>其他</th><th>現金</th><th>補助趟</th><th>補助</th><th>刷卡車資</th><th>抽成</th><th>實領</th></tr></thead><tbody id="enFilingRows"></tbody></table>
+      </div>
+      <div class="panel">
+        <h2>費率設定（老闆可改）</h2>
+        <div class="row" style="flex-wrap:wrap;gap:12px;align-items:center">
+          <label>補助/趟 <input id="erSub" type="number" style="width:72px"></label>
+          <label>門檻趟 <input id="erMin" type="number" style="width:72px"></label>
+          <label>上限趟 <input id="erMax" type="number" style="width:72px"></label>
+          <label>抽成% <input id="erFee" type="number" step="0.1" style="width:72px"></label>
+          <label>南昌% <input id="erCo" type="number" step="0.1" style="width:72px"></label>
+          <label>悠遊卡% <input id="erEc" type="number" step="0.1" style="width:72px"></label>
+          <button class="btn sm" id="erSave">儲存費率</button>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="map">
+      <h1>即時地圖</h1>
+      <div class="sub">司機開著應用程式時即時回報衛星定位 ·
+        <span class="pill idle" style="padding:1px 8px"><span class="d"></span>排班</span>
+        <span class="pill busy" style="padding:1px 8px"><span class="d"></span>出班</span>
+        <span class="pill off" style="padding:1px 8px"><span class="d"></span>下馬</span>
+      </div>
+      <div class="panel" style="padding:0; overflow:hidden; margin:0 -26px 0; border-radius:0; border-left:none; border-right:none">
+        <div id="gmap" style="height:calc(100vh - 132px); min-height:420px; width:100%"></div>
+        <div id="mapFallback" style="padding:46px; text-align:center; color:var(--gray); line-height:1.7">
+          載入地圖中…<br><span style="font-size:12px">若一直停在這頁：請確認後台已設定 Google 地圖金鑰並啟用地圖服務。<br>地圖上要出現車點，需要司機打開應用程式並允許定位。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時派車 -->
+    <div class="screen" id="live">
+      <h1>即時派車</h1><div class="sub">廣播中的訂單與報名情況，可手動指派</div>
+      <div class="panel">
+        <h2>快速建單</h2>
+        <div class="row">
+          <input id="lPickup" placeholder="上車地點" style="flex:1;min-width:220px">
+          <input id="lPhone" placeholder="來電號碼（可留空）" style="width:200px">
+          <button class="btn p" onclick="makeOrder('lPickup','lPhone')">📞 建單並廣播</button>
+        </div>
+      </div>
+      <div id="liveBody"></div>
+    </div>
+
+    <!-- 司機管理 -->
+    <div class="screen" id="drv">
+      <h1>司機管理</h1><div class="sub">新增、移除與身分權限設定，工程師擁有所有權限</div>
+      <div class="panel">
+        <h2>新增司機 <span class="tag">代號、車牌、身分一次建立</span></h2>
+        <div class="row">
+          <input id="ndName" placeholder="代號，例：07 車" style="width:180px">
+          <input id="ndPlate" placeholder="車牌（可留空）" style="width:160px">
+          <input id="ndCardReader" placeholder="敬老刷卡機登入碼（可留空）" style="width:200px">
+          <input id="ndCompany" placeholder="車行（可留空）" style="width:140px">
+          <select id="ndRole" style="width:150px">
+            <option value="司機">司機</option>
+            <option value="班長">班長</option>
+            <option value="股東">股東</option>
+            <option value="工程師">工程師</option>
+          </select>
+          <button class="btn p" onclick="addDriver()">＋ 新增司機</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <div id="drvSortHint" class="sub" style="margin:0">點欄位標題可排序：原排序 → 大到小 → 小到大</div>
+          <div id="reassignRank" style="font-size:12px;color:var(--gray)"></div>
+        </div>
+        <table><thead><tr>
+        <th>代號</th><th>車牌</th><th>敬老刷卡碼 / 車行</th><th id="sort_role"></th><th>權限</th><th id="sort_state"></th><th>順位</th><th id="sort_today_trips"></th><th id="sort_month_dispatch"></th><th id="sort_month_street"></th><th id="sort_reassign_count"></th><th></th>
+      </tr></thead><tbody id="drvBody"></tbody></table></div>
+    </div>
+
+    <!-- 訂單紀錄 -->
+    <div class="screen" id="ord">
+      <h1>訂單紀錄</h1><div class="sub">最近 200 筆派車</div>
+      <div class="panel"><table><thead><tr>
+        <th>時間</th><th>來電</th><th>上車地點</th><th>下車地點（GPS反查）</th><th>司機</th><th>狀態</th>
+      </tr></thead><tbody id="ordBody"></tbody></table></div>
+    </div>
+
+    <!-- 地址修正 -->
+    <div class="screen" id="addr">
+      <h1>地址修正</h1><div class="sub">每一通來電都會列在這裡；完成、取消、派出中都可以改，並寫入 AI 學習樣本。「未建單通話」代表有來電/錄音但沒有派車單，只能拿來聽錄音後寫入學習。班長按「辨識不準」會紅框標示。</div>
+      <div class="panel" style="padding:13px 16px">
+        <div class="row">
+          <input id="addrDay" type="date" onchange="loadAddressReview(true)">
+          <input id="addrQ" placeholder="搜尋電話、地址、司機、訂單編號" style="min-width:260px;flex:1" onkeydown="if(event.key==='Enter')loadAddressReview(true)">
+          <button class="btn p sm" onclick="loadAddressReview(true)">搜尋 / 重新整理</button>
+          <span class="tag" id="addrCount">—</span>
+        </div>
+      </div>
+    <div class="panel"><table><thead><tr>
+        <th>來電時間</th><th>狀態 / AI辨識</th><th>來電</th><th>錄音</th><th>司機</th><th style="min-width:360px">上車地址</th><th></th>
+      </tr></thead><tbody id="addrBody"></tbody></table></div>
+    </div>
+
+    <!-- 地標庫 -->
+    <div class="screen" id="land">
+      <h1>地標庫</h1><div class="sub">AI 或人工修正遇到新的地標會自動啟用並帶錄音進來。巡完可先隱藏；之後有新錄音會再顯示。</div>
+      <div class="panel">
+        <h2>新增 / 編輯地標</h2>
+        <input id="lmId" type="hidden">
+        <div class="row">
+          <input id="lmName" placeholder="地標名稱，例如：台銀門口" style="width:220px">
+          <input id="lmAddress" placeholder="要自動帶入的上車地址；可留空代表只標準化名稱" style="flex:1;min-width:260px">
+          <input id="lmAliases" placeholder="別名，用逗號或換行分隔，例如：台銀、臺銀" style="flex:1;min-width:260px">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="lmNote" placeholder="備註（可留空）" style="flex:1;min-width:260px">
+          <label style="display:flex;align-items:center;gap:6px;color:var(--gray);font-weight:800">
+            <input id="lmActive" type="checkbox" checked> 啟用
+          </label>
+          <button class="btn p" onclick="saveLandmark()">💾 儲存地標</button>
+          <button class="btn g" onclick="clearLandmarkForm()">清空</button>
+        </div>
+      </div>
+      <div class="panel"><table><thead><tr>
+        <th>狀態</th><th>地標名稱</th><th style="min-width:300px">相關錄音</th><th>別名</th><th>自動帶入地址</th><th>備註</th><th></th>
+      </tr></thead><tbody id="landBody"></tbody></table></div>
+    </div>
+
+    <!-- 預約 -->
+    <div class="screen" id="resv">
+      <h1>預約表</h1><div class="sub">待派車的預約</div>
+      <div class="panel">
+        <h2>新增預約</h2>
+        <div class="row">
+          <input id="rName" placeholder="預約人 / 電話 / 備註" style="width:200px">
+          <input id="rAddr" placeholder="地址" style="flex:1;min-width:200px">
+          <input id="rTime" type="datetime-local" style="width:210px">
+          <button class="btn p" onclick="addResv()">＋ 新增</button>
+        </div>
+      </div>
+      <div class="panel"><table><thead><tr>
+        <th>預約時間</th><th>預約人</th><th>地址</th><th></th>
+      </tr></thead><tbody id="resvBody"></tbody></table></div>
+    </div>
+
+    <!-- 營收 -->
+    <div class="screen" id="rev">
+      <h1>營收</h1><div class="sub">派遣費抽成 · 每趟公司派遣 $<span id="feeRate">5</span>（攔馬路招不收）</div>
+      <div class="cards">
+        <div class="card accent"><div class="n" id="rMonFee">—</div><div class="l">本月派遣費總額</div></div>
+        <div class="card"><div class="n" id="rMonDispTotal">—</div><div class="l">本月總派出趟</div><div id="rMonDispBreak" style="font-size:11px;color:var(--gray);margin-top:5px;line-height:1.65;font-weight:600"></div></div>
+        <div class="card accent"><div class="n" id="rMonNet">—</div><div class="l">本月公司淨收</div></div>
+        <div class="card"><div class="n" id="rTodayFee">—</div><div class="l">今日派遣費</div></div>
+        <div class="card"><div class="n" id="rMonDisp">—</div><div class="l">本月派遣趟</div></div>
+        <div class="card"><div class="n" id="rMonStreet">—</div><div class="l">本月攔馬趟</div></div>
+      </div>
+      <div class="panel">
+        <h2>車行收支結算（本月）<span class="tag">基本月費 ＋ 派遣費淨收 － 支出</span></h2>
+        <div class="cards" style="margin-bottom:0">
+          <div class="card"><div class="n" id="rBaseIncome">—</div><div class="l">基本月費收入 <span id="rBaseDetail" style="font-size:11px;color:var(--gray)"></span></div></div>
+          <div class="card"><div class="n" id="rDispNet2">—</div><div class="l">派遣費淨收</div></div>
+          <div class="card accent"><div class="n" id="rCompanyIncome">—</div><div class="l">車行總收入</div></div>
+          <div class="card"><div class="n" id="rExpense">—</div><div class="l">本月支出（−）</div></div>
+          <div class="card accent"><div class="n" id="rNetProfit">—</div><div class="l">本月淨利</div></div>
+        </div>
+        <div class="row" style="margin-top:14px; align-items:center">
+          <span style="font-size:13px;color:var(--gray)">每台車基本月費 $</span>
+          <input id="baseFeeInput" type="number" style="width:110px" placeholder="2000">
+          <button class="btn g sm" onclick="saveBaseFee()">更新月費</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>老闆拆帳（本月淨利分配）<span class="tag" id="partnerTag">依比例分</span></h2>
+        <table><thead><tr><th>老闆</th><th>分潤比例（%）</th><th>本月可分得</th><th></th></tr></thead>
+          <tbody id="partnerBody"></tbody></table>
+        <div class="row" style="margin-top:12px; align-items:center">
+          <button class="btn g sm" onclick="addPartner()">＋ 新增老闆</button>
+          <button class="btn p sm" onclick="savePartners()">儲存拆帳設定</button>
+          <span id="partnerHint" style="font-size:12px;color:var(--gray)"></span>
+        </div>
+      </div>
+
+      <div class="panel"><h2>各司機本月明細</h2><table><thead><tr>
+        <th>車</th><th>本月派遣趟</th><th>本月攔馬趟</th><th>本月車資</th><th>應收派遣費</th>
+      </tr></thead><tbody id="revBody"></tbody></table></div>
+
+      <div class="panel">
+        <h2>支出明細（本月）<span class="tag" id="expTotalTag">合計 $0</span></h2>
+        <div class="row" style="margin-bottom:14px">
+          <input id="expItem" placeholder="支出項目，例：無線電維護" style="width:190px">
+          <input id="expCat" placeholder="分類（可留空）" style="width:130px">
+          <input id="expAmt" type="number" placeholder="金額" style="width:100px">
+          <input id="expDate" type="date" style="width:150px">
+          <button class="btn p" onclick="addExpense()">＋ 新增支出</button>
+        </div>
+        <table><thead><tr><th>日期</th><th>項目</th><th>分類</th><th>金額</th><th>備註</th><th></th></tr></thead>
+          <tbody id="expBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- 算力 -->
+    <div class="screen" id="ai">
+      <h1>AI 算力追蹤器</h1>
+      <div class="sub">依通話秒數、語音辨識、語音回覆、建單同步與例外處理量，作為 AI 通話處理費結算依據</div>
+      <div class="row" style="margin:8px 0 14px;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="sub">期間:</span>
+        <button class="btn g sm" onclick="aiSetRange('today')">當日</button>
+        <button class="btn g sm" onclick="aiSetRange('month')">當月</button>
+        <input type="date" id="aiDate" onchange="aiSetRange('date')" style="background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-family:inherit">
+      </div>
+      <div class="panel">
+        <h2>算力基準 <span class="tag">已鎖定</span></h2>
+        <div class="lockline">
+          <span>每</span><span class="metricpill" id="aiUnitSecView">30</span><span>秒 =</span>
+          <span class="metricpill" id="aiUnitPriceView">$2</span>
+          <span>舊資料預設秒數</span><span class="metricpill" id="aiDefaultSecView">20</span>
+          <span style="font-size:12px;color:var(--gray)">🔒 此基準由系統端設定，後台僅顯示結算依據。</span>
+          <button class="btn g sm" onclick="loadAiUsage()">重新整理</button>
+        </div>
+      </div>
+      <div class="rings">
+        <div class="ringcard"><div class="ring" id="ringAmount"><div class="rv"><span id="aiAmount">—</span><small>NTD</small></div></div><div class="rl">本月算力費估算</div></div>
+        <div class="ringcard"><div class="ring" id="ringProjected" style="--clr:var(--blue)"><div class="rv"><span id="aiProjected">—</span><small>NTD</small></div></div><div class="rl">月底預估</div></div>
+        <div class="ringcard"><div class="ring" id="ringCalls" style="--clr:var(--purple)"><div class="rv"><span id="aiCalls">—</span><small>通</small></div></div><div class="rl">本月通話數</div></div>
+        <div class="ringcard"><div class="ring" id="ringSeconds" style="--clr:#FBBF24"><div class="rv"><span id="aiSeconds">—</span><small>秒數</small></div></div><div class="rl">可計費秒數</div></div>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="n" id="aiBillableCalls">—</div><div class="l">可計費通話</div></div>
+        <div class="card"><div class="n" id="aiAvg">—</div><div class="l">平均每通秒數</div></div>
+      </div>
+      <div class="panel">
+        <h2>本月分類 <span class="tag" id="aiMonthTag">—</span></h2>
+        <div class="cards" style="margin-bottom:0">
+          <div class="card"><div class="n" id="aiCompleted">—</div><div class="l">已完成</div></div>
+          <div class="card"><div class="n" id="aiInvalid">—</div><div class="l">無建單 / 無效</div></div>
+          <div class="card"><div class="n" id="aiDispatch">—</div><div class="l">接聽派車</div></div>
+          <div class="card"><div class="n" id="aiListen">—</div><div class="l">旁聽</div></div>
+          <div class="card"><div class="n" id="aiEstimated">—</div><div class="l">推估秒數資料</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>通話算力明細 <span class="tag">最新 80 通</span></h2>
+        <table><thead><tr>
+          <th>時間</th><th>來電</th><th>秒數</th><th>狀態</th><th>派車單</th><th>上車地點</th><th>車</th><th>算力費</th>
+        </tr></thead><tbody id="aiRows"></tbody></table>
+      </div>
+    </div>
+
+    <!-- 權限管理 -->
+    <div class="screen" id="perm">
+      <h1>權限管理</h1><div class="sub">指定哪些司機可<b>派車</b>、可進<b>後台</b>、或可在手機端做 <b>AI 地址校正</b></div>
+      <div class="panel"><table><thead><tr>
+        <th>車</th><th>目前角色</th><th>派車權限</th><th>管理員權限</th><th>AI校正權限</th><th>導航權限</th>
+      </tr></thead><tbody id="permBody"></tbody></table></div>
+      <div class="sub">💡 AI校正權限：司機端會多出「AI校正」頁，也可用 AI 輔助登入多開；不包含接單、上下線、後台管理。</div>
+    </div>
+
+    <!-- 伺服器 -->
+    <div class="screen" id="sys">
+      <div class="server-head">
+        <div>
+          <h1>伺服器指標</h1>
+          <div class="sub">低頻監控服務狀態、健康檢查、SQLite 連線與系統壓力。資料每 5 秒快取一次，避免監控造成負擔。</div>
+        </div>
+        <div class="row">
+          <span class="server-state" id="srvState"><span class="dot"></span><span>載入中</span></span>
+          <button class="btn g sm" onclick="loadServerMetrics(true)">重新整理</button>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card accent"><div class="n" id="srvHealth">—</div><div class="l">Health 延遲</div></div>
+        <div class="card"><div class="n" id="srvCpu">—</div><div class="l">Python CPU</div></div>
+        <div class="card"><div class="n" id="srvDbFd">—</div><div class="l">SQLite 連線</div></div>
+        <div class="card"><div class="n" id="srvFd">—</div><div class="l">開啟 FD</div></div>
+        <div class="card"><div class="n" id="srvConn">—</div><div class="l">8000 連線</div></div>
+        <div class="card"><div class="n" id="srvRestarts">—</div><div class="l">服務重啟次數</div></div>
+      </div>
+      <div class="panel">
+        <h2>狀態明細 <span class="tag" id="srvUpdated">—</span></h2>
+        <div class="server-kv">
+          <div>服務<b id="srvService">—</b></div>
+          <div>程序 PID / 執行緒<b id="srvPid">—</b></div>
+          <div>服務啟動時間<b id="srvStarted">—</b></div>
+          <div>程序運行時間<b id="srvUptime">—</b></div>
+          <div>系統 Load Average<b id="srvLoad">—</b></div>
+          <div>資料庫大小<b id="srvDbSize">—</b></div>
+          <div>Feed 快取筆數<b id="srvFeedCache">—</b></div>
+          <div>Driver Feed 快取<b id="srvDriverFeedCache">—</b></div>
+          <div>Threadpool 上限<b id="srvThreadpool">—</b></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>異常提醒 <span class="tag">CPU / FD / DB / Health</span></h2>
+        <div id="srvIssues" class="server-issues"><div class="server-issue">尚未載入</div></div>
+      </div>
+    </div>
+
+    <!-- 資料庫 -->
+    <div class="screen" id="db">
+      <h1>資料庫</h1>
+      <div class="sub">直接檢視後端資料庫內容（目前為本機資料庫；之後接上正式資料庫，這裡會直接顯示該庫的資料表）
+        <button class="btn g sm" style="margin-left:10px" onclick="loadDbTables()">🔄 重新整理</button></div>
+      <div class="panel" style="margin-bottom:12px">
+        <h2 style="margin-bottom:8px">🧪 測試模式 <span class="tag" id="tmState">—</span></h2>
+        <div class="sub" style="margin-bottom:8px">開啟後:① 建單<b>即自動派出</b>(跳過班長確認)② 溢單池<b>10 分鐘</b>自動刪。正式營運請<b>關閉</b>(=建單等班長確認、溢單 20 分)。</div>
+        <button class="btn" id="tmBtn" onclick="toggleTestMode()">載入中…</button>
+      </div>
+      <div class="panel" style="margin-bottom:12px">
+        <h2>🧹 清測試單 <span class="tag">待班長確認單</span></h2>
+        <div class="sub" style="margin-bottom:8px">把所有「待班長確認」的單一次作廢(已派車/已完成的不動)。</div>
+        <button class="btn r" onclick="clearTestOrders()">🧹 清掉所有待確認單</button>
+      </div>
+      <div style="display:flex; gap:16px; align-items:flex-start">
+        <div class="panel" style="width:200px; flex-shrink:0">
+          <h2 style="margin-bottom:8px">資料表</h2>
+          <div id="dbTables"></div>
+        </div>
+        <div class="panel" style="flex:1; min-width:0">
+          <h2 id="dbTitle">選擇左側資料表</h2>
+          <div id="dbContent"><div class="empty">點左邊任一資料表來檢視內容</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div class="screen" id="set">
+      <h1>派車設定</h1><div class="sub">此功能尚未開發完畢，目前僅顯示未來派車規則與權重方向</div>
+      <div class="panel">
+        <h2>派車模式 <span class="tag">尚未開放調整</span></h2>
+        <div class="modegrid" id="modeGrid"></div>
+        <h2 style="margin-top:6px">目前權重分配 <span class="tag" id="curModeLbl">—</span></h2>
+        <div id="wbars"></div>
+      </div>
+    </div>
+
+    <!-- 🎯 旁聽辨識校正（教 AI）-->
+    <div class="screen" id="qa">
+      <h1>辨識校正 <span class="tag">教 AI 越用越準</span> <button class="btn r" onclick="qaClearAll()" style="font-size:13px">🗑️ 全部清掉</button></h1>
+      <div class="sub">旁聽 AI 抽地址不準的單（班長標記「辨識不準」或 AI 信心低）。聽錄音 → 填正確地址 → 同步修正原單並教 AI。
+        <button class="btn g sm" style="margin-left:10px" onclick="loadQa()">🔄 重新整理</button></div>
+      <div id="qaList"><div class="sub">載入中…</div></div>
+    </div>
+
+    <div class="screen" id="freq">
+      <h1>常客名單 <button class="btn g sm" onclick="loadFreq(true)" style="margin-left:10px">重新整理</button></h1>
+      <div class="sub">近 7 天 3 天以上，或近 3 天 2 天以上；已排除催車、取消、待補地址與少碼電話。</div>
+      <div class="cards">
+        <div class="card accent"><div class="n" id="freqPhones">—</div><div class="l">常客電話</div></div>
+        <div class="card"><div class="n" id="freqRides">—</div><div class="l">搭車明細</div></div>
+        <div class="card"><div class="n" id="freqWindow">—</div><div class="l">資料範圍</div></div>
+        <div class="card"><div class="n" id="freqUpdated">—</div><div class="l">更新時間</div></div>
+      </div>
+      <div class="panel">
+        <div class="row" style="gap:10px;align-items:center">
+          <input id="freqSearch" placeholder="搜尋電話、上車地址或下車地址" oninput="freqSearchChanged()" style="flex:1;min-width:260px">
+          <span class="sub" id="freqHint" style="margin:0"></span>
+        </div>
+      </div>
+      <div class="panel"><table><thead><tr>
+        <th>電話</th><th>搭車</th><th>天數</th><th>出現日期</th><th style="min-width:360px">常用上車 / 下車</th><th>最後叫車</th>
+      </tr></thead><tbody id="freqBody"><tr><td colspan="6" class="empty">載入中…</td></tr></tbody></table></div>
+      <div class="panel" id="freqDetail">
+        <h2>常客明細</h2>
+        <div class="sub">點上方電話後顯示每筆上車、下車與時間。</div>
+      </div>
+    </div>
+
+    <!-- 地址修正 -->
+
+    <div class="screen" id="err">
+      <h1>🆘 錯誤回報 <button class="btn g sm" style="margin-left:10px" onclick="loadErr()">🔄 重新整理</button></h1>
+      <div class="sub">司機端「接單/報名失敗」會自動回報;司機也可在個人頁「🆘回報問題」手動回報。處理完按「已處理」收起。</div>
+      <div id="errList"><div class="sub">載入中…</div></div>
+    </div>
+
+    <div class="screen" id="pay">
+      <h1>💳 繳費 / 續費監控 <button class="btn g sm" style="margin-left:10px" onclick="loadBilling()">🔄 重新整理</button></h1>
+      <div class="sub">所有付費服務一覽:去哪繳、去哪看用量、續費日倒數。填上「續費日」就會紅/黃/綠倒數提醒,免得又用到一半被斷。年費類(域名)特別注意!</div>
+      <div id="payBody"><div class="sub">載入中…</div></div>
+    </div>
+  </div>
+
+<script>
+  let DATA=null, modesDef=null, editDriverId=null, driverSort={key:null,dir:null};
+  const $=id=>document.getElementById(id);
+  async function loadErr(){
+    const box=$('errList');
+    try{
+      const r=await fetch('/api/admin/error-reports'); const j=await r.json();
+      const items=(j&&j.reports)||[];
+      if(!items.length){ box.innerHTML='<div class="panel"><div class="sub" style="margin:0">\uD83C\uDF89 目前沒有待處理的錯誤回報。</div></div>'; return; }
+      const kmap={claim_fail:'接單失敗',signup_fail:'報名失敗',manual:'司機手動回報'};
+      box.innerHTML=items.map(function(o){
+        const who=((o.driver_name||'—')+' '+(o.plate||'')).replace(/[<>]/g,'');
+        const kind=kmap[o.kind]||o.kind||'—';
+        const rea=(o.reason||'').replace(/[<>]/g,'');
+        const det=(o.detail||'').replace(/[<>]/g,'');
+        const t=(o.created_at||'').replace('T',' ').slice(0,19);
+        return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">'+who+'</h2><span class="tag">'+kind+'</span></div>'+
+          '<div style="font-size:14px;color:var(--ink);margin-bottom:4px"><b>'+rea+'</b>'+(o.order_id?(' \u00b7 \u55ae '+String(o.order_id).slice(0,8)):'')+'</div>'+
+          (det?('<div style="background:var(--panel2);border-radius:10px;padding:9px;font-size:13.5px;line-height:1.6;margin-bottom:6px">'+det+'</div>'):'')+
+          '<div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" style="margin:0">'+t+'</span><button class="btn g sm" onclick="errResolve('+o.id+')">\u2713 已處理</button></div></div>';
+      }).join('');
+    }catch(e){ box.innerHTML='<div class="sub">載入失敗:'+e+'</div>'; }
+  }
+  async function errResolve(id){ try{ await fetch('/api/admin/error-reports/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}); }catch(e){} loadErr(); }
+  function _besc(s){ return String(s==null?'':s).replace(/[<>&]/g,function(c){return c==='<'?'&lt;':c==='>'?'&gt;':'&amp;';}); }
+  async function loadBilling(){
+    var box=$('payBody');
+    try{
+      var r=await fetch('/api/admin/billing'); var j=await r.json();
+      var items=(j&&j.items)||[];
+      var tone={red:'#ef4444',amber:'#E8821A',green:'#06C167',none:'var(--gray)'};
+      box.innerHTML=items.map(function(o){var st=o.status||{};var pay=o.pay?('<a href="'+o.pay+'" target="_blank" rel="noopener" style="color:#2b6cb0;white-space:nowrap;font-size:12px">'+_besc(o.pay_label||'去繳')+' ↗</a>'):'';var use=o.usage?('<a href="'+o.usage+'" target="_blank" rel="noopener" style="color:#2b6cb0;white-space:nowrap;font-size:12px">'+_besc(o.usage_label||'看用量')+' ↗</a>'):(o.usage_label?'<span style="font-size:12px;color:var(--gray)">'+_besc(o.usage_label)+'</span>':'');var sp=o.spend?('<div style="font-size:12.5px;color:#7C3AED;font-weight:700;margin:3px 0 6px">💸 我方估算花費:今日 $'+o.spend.today_usd+' · 本月 $'+o.spend.month_usd+' (NT$'+o.spend.month_twd+' / '+o.spend.calls_month+' 次)</div>'):'';function _f(l,i,v,w){return '<label style="font-size:11px;color:var(--gray)">'+l+'<br><input id="'+i+'-'+o.key+'" value="'+_besc(v||"").replace(/"/g,"&quot;")+'" style="width:'+w+'px;border:1px solid var(--line);border-radius:8px;padding:5px;font-family:inherit;font-size:12.5px"></label>';}return '<div class="panel" style="margin-bottom:10px;border-left:5px solid '+(tone[st.tone]||"var(--line)")+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-weight:800;font-size:14.5px">'+_besc(o.label)+'</div><div style="display:flex;gap:12px">'+pay+use+'</div></div><div style="color:var(--gray);font-size:12px;margin:2px 0 5px">'+_besc(o.purpose)+' · <b>'+_besc(o.cycle||"")+'</b> · 狀態 <span style="color:'+(tone[st.tone]||"var(--gray)")+';font-weight:800">'+_besc(st.label||"—")+'</span></div>'+sp+'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="font-size:11px;color:var(--gray)">續費日<br><input type="date" id="rd-'+o.key+'" value="'+(o.renew_date||"")+'" style="border:1px solid var(--line);border-radius:8px;padding:4px;font-family:inherit;font-size:12.5px"></label>'+_f("續費方式","mt",o.method,110)+_f("儲值餘額","bl",o.balance,80)+_f("月上限","lm",o.limit,70)+_f("欠費","ar",o.arrears,60)+_f("備註","nt",o.note,150)+'<button class="btn p sm" onclick="saveBilling(&#39;'+o.key+'&#39;)">存</button></div></div>';}).join('');
+    }catch(e){ box.innerHTML='<div class="sub">載入失敗</div>'; }
+  }
+  async function saveBilling(key){
+    function gv(i){ return ($(i+'-'+key)||{}).value||''; }
+    try{ await fetch('/api/admin/billing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key,renew_date:gv('rd'),note:gv('nt'),method:gv('mt'),balance:gv('bl'),limit:gv('lm'),arrears:gv('ar')})}); }catch(e){}
+    loadBilling();
+  }
+
+  // ── 常客名單 ──
+  let FREQ_LOADED=false, FREQ_ITEMS=[], FREQ_TIMER=null, FREQ_SELECTED='';
+  function freqEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});}
+  function freqShortDate(s){return s?String(s).slice(5,10).replace('-','/'):'—';}
+  function freqWindowText(a,b){return a&&b ? (freqShortDate(a)+' - '+freqShortDate(b)) : '—';}
+  function freqRuleText(rule){return rule==='days7>=3'?'7天3天':'3天2天';}
+  async function loadFreq(force){
+    if(FREQ_LOADED && !force) return;
+    const body=$('freqBody'), hint=$('freqHint');
+    if(body) body.innerHTML='<tr><td colspan="6" class="empty">載入中…</td></tr>';
+    const q=($('freqSearch')&&$('freqSearch').value||'').trim();
+    const url='/api/admin/frequent-customers?limit=300'+(q?'&q='+encodeURIComponent(q):'');
+    try{
+      const j=await (await fetch(url)).json();
+      if(!j.ok) throw new Error(j.error||'load failed');
+      const st=j.stats||{};
+      FREQ_ITEMS=j.items||[];
+      FREQ_LOADED=true;
+      if($('freqPhones')) $('freqPhones').textContent=(st.phones||j.total||0);
+      if($('freqRides')) $('freqRides').textContent=(st.rides||0);
+      if($('freqWindow')) $('freqWindow').textContent=freqWindowText(st.window_start, st.window_end);
+      if($('freqUpdated')) $('freqUpdated').textContent=st.updated_at?String(st.updated_at).slice(5,16).replace('T',' '):'—';
+      if(hint) hint.textContent='顯示 '+FREQ_ITEMS.length+' / '+(j.total||FREQ_ITEMS.length)+' 支電話';
+      renderFreqList();
+    }catch(e){
+      if(body) body.innerHTML='<tr><td colspan="6" class="empty">常客名單載入失敗：'+freqEsc(e.message||e)+'</td></tr>';
+    }
+  }
+  function freqSearchChanged(){
+    FREQ_LOADED=false;
+    clearTimeout(FREQ_TIMER);
+    FREQ_TIMER=setTimeout(function(){loadFreq(true);},260);
+  }
+  function renderFreqList(){
+    const body=$('freqBody');
+    if(!body) return;
+    if(!FREQ_ITEMS.length){
+      body.innerHTML='<tr><td colspan="6" class="empty">沒有符合的常客資料</td></tr>';
+      return;
+    }
+    body.innerHTML=FREQ_ITEMS.map(function(x){
+      const routes=(x.routes||[]).slice(0,3).map(function(r){
+        const drop=r.dropoff?(' → '+freqEsc(r.dropoff)):'';
+        return '<div style="line-height:1.55"><b>'+freqEsc(r.pickup||'—')+'</b>'+drop+' <span class="tag">'+(r.ride_count||0)+'次</span></div>';
+      }).join('') || '<span class="sub">—</span>';
+      const on=FREQ_SELECTED===x.caller_number;
+      return '<tr data-phone="'+freqEsc(x.caller_number)+'" onclick="loadFreqDetail(this.dataset.phone)" style="cursor:pointer;'+(on?'background:rgba(39,211,216,.08)':'')+'">'
+        +'<td><b>'+freqEsc(x.caller_number)+'</b><div class="sub" style="margin:2px 0 0">'+freqRuleText(x.rule)+'</div></td>'
+        +'<td>'+Number(x.ride_count||0)+'</td>'
+        +'<td>'+Number(x.active_days||0)+'</td>'
+        +'<td>'+freqEsc((x.days||[]).join('、'))+'</td>'
+        +'<td style="white-space:normal">'+routes+'</td>'
+        +'<td>'+fmtTime(x.last_order_at)+'</td>'
+        +'</tr>';
+    }).join('');
+  }
+  async function loadFreqDetail(phone){
+    FREQ_SELECTED=phone;
+    renderFreqList();
+    const box=$('freqDetail');
+    if(!box) return;
+    box.innerHTML='<h2>常客明細 '+freqEsc(phone)+'</h2><div class="sub">載入中…</div>';
+    try{
+      const j=await (await fetch('/api/admin/frequent-customers/'+encodeURIComponent(phone)+'?limit=200')).json();
+      if(!j.ok) throw new Error(j.error||'load failed');
+      const c=j.customer||{}, rides=j.rides||[], routes=j.routes||[];
+      const routeRows=routes.length?routes.slice(0,12).map(function(r){
+        return '<tr><td>'+freqEsc(r.pickup||'—')+'</td><td>'+freqEsc(r.dropoff||'—')+'</td><td>'+Number(r.ride_count||0)+'</td><td>'+fmtTime(r.last_order_at)+'</td></tr>';
+      }).join(''):'<tr><td colspan="4" class="empty">沒有路線彙整</td></tr>';
+      const rideRows=rides.length?rides.map(function(r){
+        return '<tr><td>'+fmtTime(r.order_at)+'</td><td>'+freqEsc(r.pickup||'—')+'</td><td>'+freqEsc(r.dropoff||'—')+'</td><td>'+fmtTime(r.dropoff_at)+'</td><td>'+freqEsc(r.driver_name||'—')+'</td><td>'+freqEsc(r.status||'—')+'</td></tr>';
+      }).join(''):'<tr><td colspan="6" class="empty">沒有搭車明細</td></tr>';
+      box.innerHTML='<h2>常客明細 '+freqEsc(phone)+' <span class="tag">'+Number(c.ride_count||0)+'趟 / '+Number(c.active_days||0)+'天</span></h2>'
+        +'<div class="sub">出現日期：'+freqEsc((c.days||[]).join('、'))+'　資料範圍：'+freqEsc(freqWindowText(c.source_window_start,c.source_window_end))+'</div>'
+        +'<h2 style="margin-top:16px">常用路線</h2><table><thead><tr><th>上車</th><th>下車</th><th>次數</th><th>最後</th></tr></thead><tbody>'+routeRows+'</tbody></table>'
+        +'<h2 style="margin-top:16px">搭車明細</h2><table><thead><tr><th>叫車時間</th><th>上車地址</th><th>下車地址</th><th>下車時間</th><th>司機</th><th>狀態</th></tr></thead><tbody>'+rideRows+'</tbody></table>';
+    }catch(e){
+      box.innerHTML='<h2>常客明細 '+freqEsc(phone)+'</h2><div class="sub">載入失敗：'+freqEsc(e.message||e)+'</div>';
+    }
+  }
+  const DRIVER_SORTS={
+    role:{label:'身分', type:'text'},
+    state:{label:'狀態', type:'text'},
+    today_trips:{label:'今日趟', type:'num'},
+    month_dispatch:{label:'本月派遣趟', type:'num'},
+    month_street:{label:'本月攔馬趟', type:'num'},
+    reassign_count:{label:'再派', type:'num'}
+  };
+  function setDriverSort(key){
+    if(driverSort.key!==key) driverSort={key,dir:'desc'};
+    else if(driverSort.dir==='desc') driverSort.dir='asc';
+    else driverSort={key:null,dir:null};
+    if(DATA) render(DATA);
+  }
+  function renderDriverSortHeads(){
+    Object.keys(DRIVER_SORTS).forEach(k=>{
+      const el=$('sort_'+k); if(!el) return;
+      const on=driverSort.key===k;
+      const arr=on?(driverSort.dir==='desc'?'大→小':'小→大'):'原排';
+      el.innerHTML=`<span class="sorthead ${on?'on':''}" onclick="setDriverSort('${k}')">${DRIVER_SORTS[k].label}<span class="arr">${arr}</span></span>`;
+    });
+  }
+  function driverRowsForAdmin(d){
+    const rows=(d.all_drivers||d.drivers||[]).slice();
+    if(driverSort.key){
+      const key=driverSort.key, def=DRIVER_SORTS[key]||{}, dir=driverSort.dir==='asc'?1:-1;
+      rows.sort((a,b)=>{
+        let av=a[key], bv=b[key];
+        if(def.type==='num'){
+          av=Number(av||0); bv=Number(bv||0);
+          return ((av-bv)*dir) || String(a.name||'').localeCompare(String(b.name||''),'zh-Hant');
+        }
+        av=String(av||''); bv=String(bv||'');
+        return (av.localeCompare(bv,'zh-Hant')*dir) || String(a.name||'').localeCompare(String(b.name||''),'zh-Hant');
+      });
+    }
+    return rows;
+  }
+  function renderReassignRank(rows){
+    const el=$('reassignRank');
+    if(!el) return;
+    const top=rows.filter(x=>(x.reassign_count||0)>0)
+      .slice()
+      .sort((a,b)=>(b.reassign_count||0)-(a.reassign_count||0))
+      .slice(0,5);
+    el.innerHTML = top.length
+      ? top.map((x,i)=>`<span class="chip">#${i+1} ${x.name} ${x.reassign_count||0} 次</span>`).join('')
+      : '<span>目前沒有再派紀錄</span>';
+  }
+
+  // ── Google Maps 即時車輛地圖 ──
+  const MAPS_KEY="{{MAPS_KEY}}";
+  let gmap=null, gmarkers={}, mapReady=false;
+  function markerIcon(state){
+    const color = state==='出班' ? '#FBBF24' : (state==='下馬' ? '#64748B' : '#34D399');
+    return { path:google.maps.SymbolPath.CIRCLE, scale:13, fillColor:color, fillOpacity:1, strokeColor:'#fff', strokeWeight:2.5 };
+  }
+  function initAdminMap(){
+    mapReady=true; $('mapFallback').style.display='none';
+    gmap=new google.maps.Map($('gmap'),{
+      center:{lat:23.991,lng:121.601}, zoom:14, mapTypeControl:false, streetViewControl:false, fullscreenControl:true,
+      styles:[{elementType:'geometry',stylers:[{color:'#1E2436'}]},{elementType:'labels.text.fill',stylers:[{color:'#8A93A8'}]},
+        {elementType:'labels.text.stroke',stylers:[{color:'#0F1320'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#2A3350'}]},
+        {featureType:'water',elementType:'geometry',stylers:[{color:'#0B1020'}]},{featureType:'poi',stylers:[{visibility:'simplified'}]}]
+    });
+    if(DATA) updateMarkers(DATA.drivers);
+  }
+  window.initAdminMap=initAdminMap;
+  function updateMarkers(drivers){
+    if(!mapReady||!gmap) return;
+    const present=new Set();
+    drivers.forEach(d=>{
+      if(d.lat==null||d.lng==null) return;
+      present.add(d.id);
+      const pos={lat:d.lat,lng:d.lng}, num=(String(d.name).match(/\d+/)||[d.name])[0];
+      if(gmarkers[d.id]){ gmarkers[d.id].setPosition(pos); gmarkers[d.id].setIcon(markerIcon(d.state)); }
+      else gmarkers[d.id]=new google.maps.Marker({ position:pos, map:gmap, icon:markerIcon(d.state),
+        label:{text:num,color:'#fff',fontSize:'11px',fontWeight:'800'}, title:`${d.name}・${d.state}` });
+    });
+    // 下線/不在名單的車：把舊標記從地圖移除
+    Object.keys(gmarkers).forEach(id=>{
+      if(!present.has(id)){ gmarkers[id].setMap(null); delete gmarkers[id]; }
+    });
+  }
+  function loadMaps(){
+    if(!MAPS_KEY){ $('mapFallback').innerHTML='尚未設定 Google 地圖金鑰，暫時無法顯示地圖。'; return; }
+    const s=document.createElement('script');
+    s.src=`https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&callback=initAdminMap&loading=async`;
+    s.async=true; s.onerror=()=>{ $('mapFallback').innerHTML='地圖載入失敗，請確認金鑰與 Maps JavaScript API 是否啟用。'; };
+    document.head.appendChild(s);
+  }
+
+  // 分頁切換
+  // ── 👴 敬老結算 ──
+  function loadElderFiling(){
+    if(!$('enMonth').value){ var nd=new Date(); $('enMonth').value=nd.getFullYear()+'-'+('0'+(nd.getMonth()+1)).slice(-2); }
+    $('enRefresh').onclick=loadElderFiling;
+    $('enExpSwipe').onclick=function(){ enExport('swipes'); };
+    $('enExpBonus').onclick=function(){ enExport('bonus'); };
+    $('erSave').onclick=saveElderRates;
+    $('enMonth').onchange=loadElderFiling;
+    var mon=$('enMonth').value||'';
+    fetch('/api/admin/elder/filing'+(mon?('?month='+mon):'')).then(function(r){return r.json();}).then(function(d){
+      var t=d.totals||{};
+      $('enTotSubsidy').textContent='$'+(t.subsidy||0).toLocaleString('zh-TW');
+      $('enTotCompany').textContent='$'+(t.company_net||0).toLocaleString('zh-TW');
+      $('enTotPayout').textContent='$'+(t.net||0).toLocaleString('zh-TW');
+      var rows=(d.drivers||[]).map(function(x){ var tr=x.trips||{};
+        return '<tr><td>'+(x.name||'')+'</td><td>'+(tr['敬老']||0)+'</td><td>'+(tr['愛心']||0)+'</td><td>'+(tr['其他']||0)+'</td><td>'+(tr['現金']||0)+'</td><td>'+x.subsidy_trips+'</td><td>$'+x.subsidy+'</td><td>$'+x.card_fare+'</td><td>$'+x.fee+'</td><td><b>$'+x.net+'</b></td></tr>'; }).join('');
+      $('enFilingRows').innerHTML=rows||'<tr><td colspan="10" class="empty">本月還沒有紀錄</td></tr>';
+      var r=d.rates||{};
+      $('erSub').value=r.subsidy_per_trip; $('erMin').value=r.min_trips; $('erMax').value=r.max_trips;
+      $('erFee').value=r.fee_pct; $('erCo').value=r.company_pct; $('erEc').value=r.easycard_pct;
+      if($('enUpd')) $('enUpd').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW');
+    }).catch(function(){});
+  }
+  function enExport(kind){ var mon=$('enMonth').value||''; window.location='/api/admin/elder/export?kind='+kind+(mon?('&month='+mon):''); }
+  function saveElderRates(){
+    var body={subsidy_per_trip:$('erSub').value,min_trips:$('erMin').value,max_trips:$('erMax').value,fee_pct:$('erFee').value,company_pct:$('erCo').value,easycard_pct:$('erEc').value};
+    fetch('/api/admin/elder/rates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(){ loadElderFiling(); alert('費率已儲存'); });
+  }
+  document.querySelectorAll('.nav').forEach(n=>{
+    n.onclick=()=>{
+      document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on'));
+      document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));
+      n.classList.add('on'); $(n.dataset.s).classList.add('on');
+      if(n.dataset.s==='db'){ loadDbTables(); loadTestMode(); }
+      if(n.dataset.s==='ai') loadAiUsage();
+      if(n.dataset.s==='sys') loadServerMetrics(true);
+      if(n.dataset.s==='elder') loadElderFiling();
+      if(n.dataset.s==='addr') loadAddressReview(true);
+      if(n.dataset.s==='land') loadLandmarks();
+      if(n.dataset.s==='qa') loadQa();
+      if(n.dataset.s==='freq') loadFreq();
+      if(n.dataset.s==='err') loadErr();
+      if(n.dataset.s==='pay') loadBilling();
+    };
+  });
+
+  // ── 🎯 旁聽辨識校正（教 AI）：列待校正單 → 聽錄音/看逐字稿 → 填正確地址存進學習庫 ──
+  async function qaClearAll(){
+    if(!confirm('確定清空所有待校正單?(垃圾/測試單一次清掉,不可復原)')) return;
+    try{ const r=await (await fetch('/api/admin/qa-clear-all',{method:'POST'})).json(); alert('已清掉 '+(r.cleared||0)+' 筆待校正'); }catch(e){ alert('清除失敗:'+e); }
+    loadQa();
+  }
+  async function loadQa(){
+    const box=$('qaList');
+    try{
+      const r=await fetch('/api/admin/qa-review'); const j=await r.json();
+      const items=(j&&j.items)||[];
+      if(!items.length){ box.innerHTML='<div class="panel"><div class="sub" style="margin:0">🎉 目前沒有待校正的單。</div></div>'; return; }
+      box.innerHTML=items.map(o=>{
+        const conf=(o.ai_confidence==null)?'—':(o.ai_confidence+'%');
+        const why=o.flagged_inaccurate?'🚩 班長標記':'🤖 信心低';
+        const tr=(o.ai_transcript||'').replace(/[<>]/g,'');
+        const guess=(o.pickup_normalized||'—').replace(/[<>]/g,'');
+        const audio=o.call_id?`<audio controls preload="none" src="/api/admin/qa-audio/${o.call_id}" style="width:100%;margin:8px 0"></audio>`:'<div class="sub" style="margin:6px 0">（這通沒有錄音）</div>';
+        return `<div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h2 style="margin:0">📞 ${o.caller_number||'—'}</h2>
+            <span class="tag">${why}　信心 ${conf}</span></div>
+          <div style="font-size:13px;color:var(--gray);margin-bottom:4px">AI 聽到的逐字稿：</div>
+          <div style="background:var(--panel2);border-radius:10px;padding:10px;font-size:14px;line-height:1.6;margin-bottom:4px">${tr||'（無）'}</div>
+          ${audio}
+          <div style="font-size:13px;margin:6px 0">AI 當時抽到：<b style="color:var(--ink)">${guess}</b></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="qc-${o.id}" placeholder="輸入正確的上車地址" style="flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:11px;font-size:15px;font-family:inherit">
+            <button class="btn" style="flex:0 0 auto" onclick="submitQa('${o.id}')">✅ 教 AI</button>
+          </div>
+          <div style="text-align:right;margin-top:7px"><span onclick="qaDelete('${o.id}')" style="font-size:12px;color:#e5484d;cursor:pointer">🗑️ 這筆刪掉（垃圾／測試單，不用校正）</span></div>
+        </div>`;
+      }).join('');
+    }catch(e){ box.innerHTML='<div class="sub">載入失敗：'+e+'</div>'; }
+  }
+  async function submitQa(oid){
+    const inp=$('qc-'+oid); const addr=inp?inp.value.trim():'';
+    if(!addr){ alert('請先輸入正確地址'); return; }
+    const r=await fetch('/api/admin/qa-correct',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:oid,correct_address:addr})});
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.ok){ alert('✅ 已同步修正原單並教給 AI。'+(j.updated?'司機端會跟著更新。':'這張單已完成或取消，僅保留為學習樣本。')); loadQa(); refresh(); }
+    else alert('儲存失敗，請再試一次');
+  }
+  async function qaDelete(oid){
+    if(!confirm('確定刪掉這筆？（連同錄音索引一起刪、無法復原；用於垃圾／測試單）')) return;
+    const r=await fetch('/api/admin/qa-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:oid})});
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.ok){ loadQa(); } else alert('刪除失敗');
+  }
+
+  // ── 資料庫瀏覽 ──
+  let dbCur=null;
+  // 資料表中文名
+  const TABLE_LABELS={ calls:'通話紀錄', dispatch_orders:'派車訂單', drivers:'司機',
+    reservations:'預約', settings:'系統設定', signups:'報名紀錄', trips:'趟次記帳' };
+  // 欄位中文名（跨表共用）
+  const COL_LABELS={ id:'編號', name:'名稱', plate:'車牌', state:'狀態', is_online:'是否上線',
+    online_since:'上線時間', queue_at:'排班時間', dispatched_at:'出班時間', comp_at:'補償時間',
+    carry_order_id:'揹娃娃單號', is_leader:'班長', rating:'評價', reassign_count:'再派次數',
+    dispatch_done:'完成派遣數', can_dispatch:'派車權限', is_admin:'管理員', lat:'緯度', lng:'經度',
+    loc_at:'定位時間', created_at:'建立時間', caller_number:'來電號碼', started_at:'開始時間',
+    ended_at:'結束時間', transcript_text:'逐字稿', status:'狀態', call_id:'通話編號',
+    pickup_normalized:'上車地點', destination_normalized:'下車地點', assigned_driver_id:'指派司機',
+    broadcast_at:'廣播時間', updated_at:'更新時間', dropoff_lat:'下車緯度', dropoff_lng:'下車經度',
+    dropoff_address:'下車地址', order_id:'訂單編號', type:'類型', fare:'車資', driver_id:'司機編號',
+    signup_at:'報名時間', reserve_at:'預約時間', address:'地址', key:'設定鍵', value:'設定值' };
+  const tLabel=n=>TABLE_LABELS[n]||n;
+  const cLabel=c=>COL_LABELS[c]||c;
+  function fmtCell(v){
+    if(v===null||v===undefined) return '<span style="color:var(--gray)">（無）</span>';
+    v=String(v); return v.length>64 ? v.slice(0,64)+'…' : (v===''?'<span style="color:var(--gray)">—</span>':v);
+  }
+  let _tmOn=false;
+  async function loadTestMode(){
+    try{
+      const r=await (await fetch('/api/admin/test-mode')).json();
+      _tmOn=!!(r&&r.on);
+      const st=document.getElementById('tmState'), bt=document.getElementById('tmBtn');
+      if(st) st.textContent=_tmOn?'🟢 開啟中':'⚪ 已關閉';
+      if(bt){ bt.textContent=_tmOn?'🔴 關閉測試模式(回正常營運)':'🧪 開啟測試模式'; bt.className=_tmOn?'btn r':'btn'; }
+    }catch(e){}
+  }
+  async function toggleTestMode(){
+    const msg=_tmOn?'要關閉測試模式嗎?→ 建單回到等班長確認、溢單 20 分。':'要開啟測試模式嗎?→ 建單即自動派出、溢單 10 分自動刪。正式營運記得關!';
+    if(!confirm(msg)) return;
+    try{ await fetch('/api/admin/test-mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!_tmOn})}); }catch(e){ alert('切換失敗:'+e); }
+    loadTestMode();
+  }
+  async function clearTestOrders(){
+    if(!confirm('確定把所有「待班長確認」的單作廢?(已派車/已完成的不動)')) return;
+    try{ const r=await (await fetch('/api/admin/clear-test-orders',{method:'POST'})).json();
+      alert(r.ok ? ('已清掉 '+r.cleared+' 張待確認單') : '失敗');
+      if(typeof loadDbTables==='function') loadDbTables();
+    }catch(e){ alert('錯誤: '+e); }
+  }
+  async function loadDbTables(){
+    try{
+      const d=await (await fetch('/api/admin/db/tables')).json();
+      $('dbTables').innerHTML=d.tables.map(t=>
+        `<div class="dbt ${t.name===dbCur?'on':''}" data-name="${t.name}" onclick="loadDbTable('${t.name}')">${tLabel(t.name)}<span>${t.count}</span></div>`).join('');
+      if(d.tables.length){ loadDbTable(dbCur && d.tables.some(t=>t.name===dbCur) ? dbCur : d.tables[0].name); }
+    }catch(e){ console.error(e); }
+  }
+  const DB_PAGE=200;
+  let dbCols=[], dbRows=[], dbTotal=0;
+  async function loadDbTable(name){
+    dbCur=name; dbCols=[]; dbRows=[]; dbTotal=0;
+    $('dbTables').querySelectorAll('.dbt').forEach(e=>e.classList.toggle('on', e.dataset.name===name));
+    await loadDbPage(true);
+  }
+  async function loadDbPage(reset){
+    const d=await (await fetch(`/api/admin/db/table/${encodeURIComponent(dbCur)}?limit=${DB_PAGE}&offset=${reset?0:dbRows.length}`)).json();
+    if(d.error){ $('dbContent').innerHTML='<div class="empty">'+d.error+'</div>'; $('dbTitle').textContent=tLabel(dbCur); return; }
+    dbCols=d.columns; dbTotal=d.total; dbRows=reset?d.rows:dbRows.concat(d.rows);
+    renderDbTable();
+  }
+  function renderDbTable(){
+    const shown=dbRows.length;
+    $('dbTitle').textContent=`${tLabel(dbCur)} · 共 ${dbTotal} 筆，已顯示最新 ${shown} 筆`;
+    const head=dbCols.map(c=>`<th>${cLabel(c)}</th>`).join('');
+    const body=dbRows.length
+      ? dbRows.map(r=>`<tr>${dbCols.map(c=>`<td>${fmtCell(r[c])}</td>`).join('')}</tr>`).join('')
+      : `<tr><td colspan="${dbCols.length||1}" class="empty">（空資料表）</td></tr>`;
+    const more = shown<dbTotal
+      ? `<div style="text-align:center;padding:14px"><button class="btn g" onclick="loadDbPage(false)">載入更多（剩 ${dbTotal-shown} 筆）</button></div>`
+      : (dbTotal>0?`<div style="text-align:center;padding:12px;color:var(--gray);font-size:12px">已全部顯示</div>`:'');
+    $('dbContent').innerHTML=`<div class="dbwrap"><table class="dbtable"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${more}`;
+  }
+
+  // ── AI 算力追蹤器 ──
+  function money0(v){ return '$'+Math.round(Number(v)||0).toLocaleString('zh-TW'); }
+  function secText(s){
+    s=Number(s)||0;
+    if(s>=3600) return Math.floor(s/3600)+'時'+Math.round((s%3600)/60)+'分';
+    if(s>=60) return Math.floor(s/60)+'分'+Math.round(s%60)+'秒';
+    return Math.round(s)+'秒';
+  }
+  function ringSet(id,p){
+    const el=$(id); if(el) el.style.setProperty('--p', Math.max(4, Math.min(100, Number(p)||0)));
+  }
+  var aiRange='month', aiDay='';
+  function aiSetRange(mode){ if(mode==='date'){ aiRange='date'; aiDay=$('aiDate').value; if(!aiDay) return; } else { aiRange=mode; } loadAiUsage(); }
+  async function loadAiUsage(){
+    try{
+      var _qs=''; if(aiRange==='today'){ var _nd=new Date(); _qs='?day='+_nd.getFullYear()+'-'+('0'+(_nd.getMonth()+1)).slice(-2)+'-'+('0'+_nd.getDate()).slice(-2); } else if(aiRange==='date'&&aiDay){ _qs='?day='+aiDay; }
+      const d=await (await fetch('/api/admin/ai-usage'+_qs)).json();
+      const s=d.summary||{}, cfg=d.settings||{};
+      $('aiMonthTag').textContent=(d.month||'本月')+` · ${cfg.unit_seconds||10} 秒 = $${cfg.unit_price||1}`;
+      $('aiUnitSecView').textContent=cfg.unit_seconds||10;
+      $('aiUnitPriceView').textContent='$'+(cfg.unit_price||1);
+      $('aiDefaultSecView').textContent=cfg.default_completed_seconds||20;
+      $('aiAmount').textContent=money0(s.billable_amount);
+      $('aiProjected').textContent=money0(s.projected_amount);
+      $('aiCalls').textContent=s.total_calls||0;
+      $('aiBillableCalls').textContent=s.billable_calls||0;
+      $('aiSeconds').textContent=secText(s.billable_seconds);
+      $('aiAvg').textContent=secText(s.avg_seconds);
+      $('aiCompleted').textContent=s.completed_calls||0;
+      $('aiInvalid').textContent=s.invalid_or_no_order||0;
+      $('aiDispatch').textContent=s.dispatch_calls||0;
+      $('aiListen').textContent=s.listen_calls||0;
+      $('aiEstimated').textContent=s.estimated_count||0;
+      ringSet('ringAmount', Math.min(100,(s.billable_amount||0)/25000*100));
+      ringSet('ringProjected', Math.min(100,(s.projected_amount||0)/30000*100));
+      ringSet('ringCalls', Math.min(100,(s.total_calls||0)/20000*100));
+      ringSet('ringSeconds', Math.min(100,(s.billable_seconds||0)/240000*100));
+      const status={completed:'完成',active:'通話中',cancelled:'取消',incomplete:'未完成'};
+      $('aiRows').innerHTML=(d.rows||[]).length ? d.rows.map(r=>`
+        <tr>
+          <td>${fmtTime(r.started_at)}</td>
+          <td>${r.caller_number||'—'}</td>
+          <td>${secText(r.duration_seconds)} ${r.estimated?'<span style="color:var(--gray);font-size:11px">推估</span>':''}</td>
+          <td>${status[r.status]||r.status||'—'}${r.billable?'':' <span style="color:var(--gray);font-size:11px">不計費</span>'}</td>
+          <td>${r.order_id?'<span class="chip">已建單</span>':'<span style="color:var(--gray)">無</span>'}</td>
+          <td>${r.pickup_normalized||'—'}</td>
+          <td>${r.driver_plate||r.driver_name||(r.order_id?'(未派)':'—')}</td>
+          <td style="color:var(--brand);font-weight:800">${money0(r.amount)}</td>
+        </tr>`).join('') : '<tr><td colspan="8" class="empty">本月尚無通話算力紀錄</td></tr>';
+    }catch(e){ console.error(e); }
+  }
+
+  function pill(state){
+    if(state==='出班') return '<span class="pill busy"><span class="d"></span>出班</span>';
+    if(state==='下馬') return '<span class="pill off"><span class="d"></span>下馬</span>';
+    return '<span class="pill idle"><span class="d"></span>排班中</span>';
+  }
+  function fmtTime(s){ return s?String(s).slice(0,16).replace('T',' '):'—'; }
+  const ostat={pending_leader:'待班長確認',broadcasting:'廣播中',dispatched:'派遣中',completed:'已完成',cancelled:'已取消',needs_human_review:'待處理',call_only:'未建單通話'};
+
+  function render(d){
+    if(!d || !d.counts || !d.revenue) return;  // 防呆：feed 偶爾缺欄位時跳過此輪、不崩潰（保留上次畫面、console 不洗錯）
+    DATA=d; modesDef=d.dispatch_modes;
+    const c=d.counts, rv=d.revenue;
+    // 總覽
+    $('cOnline').textContent=c.online; $('cIdle').textContent=c.idle;
+    $('cBroad').textContent=d.board.filter(o=>o.status==='broadcasting').length;
+    $('cTrip').textContent=rv.today.dispatch;
+    $('cStreet').textContent=rv.today.street;
+    $('cIncome').textContent='$'+rv.today.income;
+    $('cFee').textContent='$'+rv.today.fee;
+    $('sideMode').textContent=d.dispatch_mode.label;
+    $('feeRate').textContent=d.dispatch_fee;
+    // 電話接聽模式(四模式切換)
+    _phoneMode = d.phone_mode || 'radio';
+    renderPhoneModes();
+    _nocar = !!d.nocar_callback;
+    renderNocar();
+
+    // 即時派車
+    const drvOptions=d.drivers.map(x=>`<option value="${x.id}">${x.name}（${x.pos_label||x.state}）</option>`).join('');
+    const broad=d.board;
+    $('liveBody').innerHTML = broad.length ? broad.map(o=>{
+      const sus=o.signups.length ? o.signups.map(s=>`<span class="chip">${s.name}</span>`).join('') : '<span style="color:var(--gray)">尚無人報名</span>';
+      const tag = o.status==='needs_human_review' ? '<span class="pill busy" style="margin-left:8px"><span class="d"></span>無人報名·待指派</span>' : '';
+      const ns=o.noshow_warn;
+      const nsHtml=ns?`<div style="background:rgba(255,71,87,.12);border:1px solid #FF4757;color:#FF4757;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:800;margin:6px 0">⚠️ 此客人曾放鳥 ${ns.count} 次${ns.phone?'（電話）':''}${ns.address?'（地址）':''}——派車前請先確認能否等待</div>`:'';
+      return `<div class="order">
+        <div class="pk">${o.pickup||'—'}${tag}</div>
+        <div class="ph">客人電話：${o.caller_number||'—'} · 建單 ${fmtTime(o.created_at)}</div>
+        ${nsHtml}
+        <div class="su">報名司機（${o.signups.length}）：${sus}</div>
+        <div class="row">
+          <select id="as_${o.id}">${drvOptions}</select>
+          <button class="btn p sm" onclick="assign('${o.id}')">手動指派</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="panel"><div class="empty">目前沒有廣播中的訂單</div></div>';
+
+    // 即時地圖標記
+    updateMarkers(d.drivers);
+
+    // 司機管理
+    renderDriverSortHeads();
+    const roleOptions=['司機','班長','股東','工程師'];
+    const roleSelect=x=>`<select class="roleSel" onchange="setDriverRole('${x.id}',this.value)">${roleOptions.map(r=>`<option value="${r}" ${r===(x.role||'司機')?'selected':''}>${r}</option>`).join('')}</select>`;
+    const driverRows=driverRowsForAdmin(d);
+    renderReassignRank(driverRows);
+    if(!editDriverId) $('drvBody').innerHTML = driverRows.map(x=>{
+      const editing = editDriverId===x.id;
+      const nameCell = editing
+        ? `<input id="editName_${x.id}" value="${escAttr(x.name)}" style="width:120px">`
+        : `<b>${x.name}</b>${x.real_name?` <span style="color:#888;font-weight:400">· ${x.real_name}</span>`:''}${x.is_leader?'<span class="leadtag">班長</span>':''}${x.can_dispatch?'<span class="rtag dsp">派車</span>':''}${x.is_admin?'<span class="rtag adm">管理員</span>':''}`;
+      const plateCell = editing
+        ? `<input id="editPlate_${x.id}" value="${escAttr(x.plate||'')}" style="width:120px">`
+        : `${x.plate||'—'}`;
+      const cardCell = editing
+        ? `<input id="editPhone_${x.id}" value="${escAttr(x.phone||'')}" placeholder="手機" style="width:110px">
+           <input id="editCard_${x.id}" value="${escAttr(x.card_reader_id||'')}" placeholder="敬老登入碼" style="width:140px">
+           <input id="editCompany_${x.id}" value="${escAttr(x.company||'')}" placeholder="車行" style="width:90px">`
+        : `📱${x.phone||'—'}${x.card_reader_id?' · 敬老✓':''}${x.company?(' / '+x.company):''}`;
+      const permCell = `<div class="permset">
+          <span class="tog ${x.can_dispatch?'on':''}" onclick="togglePerm('${x.id}','can_dispatch',${x.can_dispatch?0:1})">${x.can_dispatch?'✓ 派車':'派車'}</span>
+          <span class="tog ${x.is_admin?'on':''}" onclick="togglePerm('${x.id}','is_admin',${x.is_admin?0:1})">${x.is_admin?'✓ 後台':'後台'}</span>
+          <span class="tog ai ${x.can_ai_train?'on':''}" onclick="togglePerm('${x.id}','can_ai_train',${x.can_ai_train?0:1})">${x.can_ai_train?'✓ AI校正':'AI校正'}</span>
+          <span class="tog navp ${x.nav_enabled?'on':''}" onclick="togglePerm('${x.id}','nav_enabled',${x.nav_enabled?0:1})">${x.nav_enabled?'✓ 導航':'導航'}</span>
+        </div>`;
+      const actionCell = editing
+        ? `<button class="btn p sm" onclick="saveDriverEdit('${x.id}')">儲存</button><button class="btn g sm" onclick="cancelDriverEdit()">取消</button>`
+        : `<button class="btn g sm" onclick="editDriver('${x.id}')">編輯</button><button class="btn g sm" style="color:var(--red)" onclick="delDriver('${x.id}','${x.name}')">移除</button>`;
+      return `<tr>
+      <td>${nameCell}</td>
+      <td>${plateCell}</td>
+      <td>${cardCell}</td>
+      <td>${roleSelect(x)}</td>
+      <td>${permCell}</td>
+      <td>${pill(x.state)}</td>
+      <td><span class="pos">${x.pos_label||'—'}</span></td>
+      <td>${x.today_trips}</td>
+      <td>${x.month_dispatch}</td>
+      <td>${x.month_street}</td>
+      <td><b style="color:${(x.reassign_count||0)>0?'var(--red)':'var(--gray)'}">${x.reassign_count||0}</b> 次</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${actionCell}
+      </td>
+    </tr>`}).join('');
+
+    // 權限管理
+    if($('permBody')) $('permBody').innerHTML = (d.all_drivers||d.drivers).map(x=>{
+      const roles=[x.is_leader?'<span class="leadtag">班長</span>':'',
+        x.can_dispatch?'<span class="rtag dsp">派車</span>':'',
+        x.is_admin?'<span class="rtag adm">管理員</span>':'',
+        x.can_ai_train?'<span class="rtag" style="color:#fff;background:#F59E0B">AI校正</span>':'',
+        x.nav_enabled?'<span class="rtag" style="color:#fff;background:#06B6D4">導航</span>':''].join('')||'<span style="color:var(--gray)">一般司機</span>';
+      return `<tr>
+        <td><b>${x.name}</b></td>
+        <td>${roles}</td>
+        <td><span class="tog ${x.can_dispatch?'on':''}" onclick="togglePerm('${x.id}','can_dispatch',${x.can_dispatch?0:1})">${x.can_dispatch?'✓ 有派車權限':'授予派車'}</span></td>
+        <td><span class="tog ${x.is_admin?'on':''}" onclick="togglePerm('${x.id}','is_admin',${x.is_admin?0:1})">${x.is_admin?'✓ 管理員':'設為管理員'}</span></td>
+        <td><span class="tog ${x.can_ai_train?'on':''}" onclick="togglePerm('${x.id}','can_ai_train',${x.can_ai_train?0:1})">${x.can_ai_train?'✓ 可手機校正':'授予AI校正'}</span></td>
+        <td><span class="tog ${x.nav_enabled?'on':''}" onclick="togglePerm('${x.id}','nav_enabled',${x.nav_enabled?0:1})">${x.nav_enabled?'✓ 可導航':'授予導航'}</span></td>
+      </tr>`;
+    }).join('');
+
+    // 訂單紀錄
+    $('ordBody').innerHTML = d.orders.length ? d.orders.map(o=>{
+      const drop = o.dropoff_address
+        ? (o.dropoff_lat!=null
+            ? `<a href="https://www.google.com/maps?q=${o.dropoff_lat},${o.dropoff_lng}" target="_blank" rel="noreferrer">${o.dropoff_address}</a>`
+            : o.dropoff_address)
+        : '—';
+      return `<tr>
+        <td>${fmtTime(o.call_started_at||o.created_at)}</td>
+        <td>${o.caller_number||'未知'}</td>
+        <td>${o.pickup_normalized||'—'}</td>
+        <td>${drop}</td>
+        <td>${o.driver_name||'—'}</td>
+        <td>${ostat[o.status]||o.status}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty">尚無紀錄</td></tr>';
+    if($('addr')?.classList.contains('on') && !addressCorrectionBusy()) loadAddressReview(false);
+
+    // 預約
+    $('resvBody').innerHTML = d.reservations.length ? d.reservations.map(r=>`<tr>
+      <td>${fmtTime(r.reserve_at)}</td><td>${r.name||'—'}</td><td>${r.address||'—'}</td>
+      <td><button class="btn g sm" onclick="delResv('${r.id}')">刪除</button></td>
+    </tr>`).join('') : '<tr><td colspan="4" class="empty">目前沒有預約</td></tr>';
+
+    // 營收
+    $('rTodayFee').textContent='$'+rv.today.fee;
+    $('rMonFee').textContent='$'+rv.month.fee;
+    {const _m=rv.month; $('rMonDispTotal').textContent=(_m.dispatch_total!=null?_m.dispatch_total:(_m.lead_orders||0))+' 趟';
+     $('rMonDispBreak').innerHTML='\uD83D\uDC54\u7ba1\u7406\u54e1 '+(_m.by_admin||0)+'\u3000\uD83E\uDDD1\u200D\u2708\uFE0F\u73ed\u9577 '+(_m.by_leader||0)+'<br>\uD83E\uDD16\u7cfb\u7d71\u81ea\u52d5 '+(_m.by_auto||0)+'\u3000\uD83D\uDE95\u53f8\u6a5f\u81ea\u63a5 '+(_m.by_self||0);}
+    $('rMonNet').textContent='$'+(rv.month.company_net!=null?rv.month.company_net:rv.month.fee);
+    $('rMonDisp').textContent=rv.month.dispatch;
+    $('rMonStreet').textContent=rv.month.street;
+    $('revBody').innerHTML = rv.per_driver.map(x=>`<tr>
+      <td><b>${x.name}</b></td><td>${x.month_dispatch}</td><td>${x.month_street}</td>
+      <td>$${x.month_income}</td><td style="color:var(--brand);font-weight:800">$${x.month_fee}</td>
+    </tr>`).join('');
+
+    // 車行收支結算 + 支出表
+    const s=rv.settlement||{};
+    $('rBaseIncome').textContent='$'+(s.base_income||0);
+    $('rBaseDetail').textContent=`(${s.car_count||0} 台 × $${s.base_fee||0})`;
+    $('rDispNet2').textContent='$'+(s.dispatch_net||0);
+    $('rCompanyIncome').textContent='$'+(s.company_income||0);
+    $('rExpense').textContent='−$'+(s.expense_month||0);
+    const np=s.net_profit||0;
+    $('rNetProfit').textContent=(np<0?'−$'+Math.abs(np):'$'+np);
+    $('rNetProfit').style.color = np<0?'var(--red)':'';
+    if(document.activeElement!==$('baseFeeInput')) $('baseFeeInput').value=s.base_fee||'';
+
+    // 老闆拆帳
+    partnerNet = np;
+    if(!partnerDirty){ PARTNERS=(s.partners||[]).map(p=>({name:p.name,share:p.share})); renderPartners(); }
+    else { recalcPartners(); }
+    const exp=rv.expenses||[];
+    $('expTotalTag').textContent='合計 $'+(s.expense_month||0);
+    $('expBody').innerHTML = exp.length ? exp.map(e=>`<tr>
+      <td>${(e.spent_at||'').slice(0,10)||'—'}</td>
+      <td><b>${e.item||'—'}</b></td>
+      <td>${e.category||'—'}</td>
+      <td style="color:var(--red);font-weight:800">$${e.amount||0}</td>
+      <td style="color:var(--gray)">${e.note||''}</td>
+      <td style="text-align:right"><button class="btn g sm" style="color:var(--red)" onclick="delExpense('${e.id}')">刪除</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="empty">本月尚無支出紀錄</td></tr>';
+
+    // 設定：模式卡 + 權重條
+    const cur=d.dispatch_mode.key;
+    $('modeGrid').innerHTML = Object.entries(modesDef).map(([k,m])=>`
+      <div class="mode ${k===cur?'on':''}">
+        <div class="t">${m.label}</div><div class="d">${m.desc}</div>
+        <div class="cur">● 目前啟用</div>
+        <div class="locked">此功能尚未開發完畢</div>
+      </div>`).join('');
+    $('curModeLbl').textContent=d.dispatch_mode.label;
+    const W=d.dispatch_mode.weights, items=[['排班順位',W.queue],['距離',W.distance],['乘客評價',W.rating],['履約率',W.fulfillment]];
+    $('wbars').innerHTML=items.map(([nm,v])=>`<div class="wbar" style="${v===0?'opacity:.4':''}">
+      <div class="top"><span>${nm}</span><b>${v}%</b></div>
+      <div class="track"><div class="fill" style="width:${v}%"></div></div></div>`).join('');
+  }
+
+  async function post(url,body){ await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); refresh(); }
+  let _phoneMode='radio';
+  const PHONE_MODES=[
+    {v:'radio', icon:'🎙️', name:'無線電派車', color:'#3B82F6', hint:'市話來電響無線電、由班長接聽派車（AI 不參與）', confirm:'確定切到「無線電派車」？\n\nAI 不接電話,來電全響無線電、由班長接聽派車。'},
+    {v:'listen', icon:'👂', name:'AI 旁聽建單', color:'#8B5CF6', hint:'班長照常用無線電接，AI 在背景聽 → 自動幫你建好「待確認單」（你確認/改地址 → 開報名才送出）', confirm:'確定切到「AI 旁聽建單」？\n\n班長照常用無線電接電話,AI 只在背景聽、自動幫你把單建好（待確認）,你確認/改地址後才送單。AI 不會跟客人講話、不會自動派車。'},
+    {v:'assist', icon:'🤝', name:'AI接+司機旁聽', color:'#9CA3AF', hint:'AI 接聽、司機可旁聽並隨時插話接手（需器材，即將推出）', confirm:null, disabled:true},
+    {v:'ai', icon:'🤖', name:'AI 全自動派車', color:'#06C755', hint:'市話來電由 AI 全程對話、確認地址後直接廣播派車（班長不經手）', confirm:'確定切到「AI 全自動派車」？\n\nAI 會直接跟客人對話、確認地址後自動廣播派車,班長不經手這些來電。'},
+  ];
+  function renderPhoneModes(){
+    const cur = PHONE_MODES.find(m=>m.v===_phoneMode) || PHONE_MODES[0];
+    $('phoneModeLabel').innerHTML = `${cur.icon} <span style="color:${cur.color}">${cur.name}</span>`;
+    $('phoneModeHint').textContent = cur.hint;
+    $('phoneModeBtns').innerHTML = PHONE_MODES.map(m=>{
+      const on = m.v===_phoneMode;
+      const sty = on ? `background:${m.color};color:#fff;border-color:${m.color};font-weight:800`
+                     : (m.disabled ? 'opacity:.45;cursor:not-allowed' : 'background:#fff');
+      return `<button class="btn" style="${sty}" ${m.disabled?'disabled':''} onclick="setPhoneMode('${m.v}')">${m.icon} ${m.name}${on?' ✓':''}${m.disabled?'（需器材）':''}</button>`;
+    }).join('');
+  }
+  function setPhoneMode(v){
+    if(v===_phoneMode) return;
+    const m = PHONE_MODES.find(x=>x.v===v);
+    if(!m || m.disabled) return;
+    if(m.confirm && !confirm(m.confirm)) return;
+    post('/api/admin/phone-mode', {mode: v});
+  }
+  let _nocar=false;
+  function renderNocar(){
+    $('nocarLabel').innerHTML = _nocar ? '<span style="color:#06C755">✅ 開啟中</span>' : '<span style="color:#888">關閉</span>';
+    const b=$('nocarBtn');
+    b.textContent = _nocar ? '關閉自動回撥' : '開啟自動回撥';
+    b.style.cssText = _nocar ? 'background:#06C755;color:#fff;border-color:#06C755;font-weight:800' : 'background:#fff';
+  }
+  function toggleNocar(){
+    const next = !_nocar;
+    if(next && !confirm('確定開啟「沒車自動回撥」？\n\n開啟後,任何單沒司機接（流標）時,系統會自動撥電話給客人手機、播「目前沒有車」語音。\n\n⚠️ 這會撥打真實客人號碼（產生外撥電話費）。')) return;
+    post('/api/admin/nocar-callback', {enabled: next});
+  }
+  async function makeOrder(pkId,phId){
+    const pickup=$(pkId).value.trim(); if(!pickup){alert('請輸入上車地點');return;}
+    await post('/api/demo/order',{pickup,phone:$(phId).value.trim()}); $(pkId).value=''; $(phId).value='';
+  }
+  function assign(oid){ const sel=$('as_'+oid); if(sel) post(`/api/orders/${oid}/assign`,{driver_id:sel.value}); }
+  function setLeader(id){ post(`/api/driver/${id}/become-leader`); }
+  function addDriver(){
+    const name=$('ndName').value.trim(); if(!name){alert('請輸入代號');return;}
+    post('/api/admin/drivers',{name,plate:$('ndPlate').value.trim(),role:$('ndRole').value,card_reader_id:$('ndCardReader').value,company:$('ndCompany').value.trim()}); $('ndName').value='';$('ndPlate').value='';$('ndCardReader').value='';$('ndCompany').value='';$('ndRole').value='司機';
+  }
+  async function delDriver(id,name){ if(!confirm('確定移除「'+name+'」？')) return; await fetch('/api/admin/drivers/'+id,{method:'DELETE'}); refresh(); }
+  function editDriver(id){ editDriverId=id; render(DATA); }
+  function cancelDriverEdit(){ editDriverId=null; render(DATA); }
+  async function saveDriverEdit(id){
+    const name=$('editName_'+id)?.value.trim();
+    if(!name){ alert('請輸入代號'); return; }
+    await fetch('/api/admin/drivers/'+id,{
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name,plate:$('editPlate_'+id)?.value.trim()||'',card_reader_id:$('editCard_'+id)?.value??'',company:$('editCompany_'+id)?.value.trim()||'',phone:$('editPhone_'+id)?.value.trim()||''})
+    });
+    editDriverId=null;
+    refresh();
+  }
+  function setDriverRole(id,role){ post(`/api/admin/drivers/${id}/role`,{role}); }
+  async function togglePerm(id,field,value){
+    const r=await fetch(`/api/admin/drivers/${id}/permission`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({field,value:!!value})
+    });
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok || j.ok===false){ alert(j.error||'權限更新失敗'); return; }
+    refresh();
+  }
+  function saveBaseFee(){
+    const v=parseInt($('baseFeeInput').value,10);
+    if(isNaN(v)||v<0){alert('請輸入正確金額');return;}
+    post('/api/admin/base-fee',{amount:v});
+  }
+  function addExpense(){
+    const item=$('expItem').value.trim(); if(!item){alert('請輸入支出項目');return;}
+    const amt=parseInt($('expAmt').value,10); if(isNaN(amt)){alert('請輸入金額');return;}
+    post('/api/admin/expenses',{item, amount:amt, category:$('expCat').value.trim(), spent_at:$('expDate').value});
+    $('expItem').value='';$('expCat').value='';$('expAmt').value='';$('expDate').value='';
+  }
+  async function delExpense(id){ if(!confirm('刪除這筆支出？')) return; await fetch('/api/admin/expenses/'+id,{method:'DELETE'}); refresh(); }
+
+  // ── 老闆拆帳 ──
+  let PARTNERS=[], partnerNet=0, partnerDirty=false;
+  const escHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const escAttr=s=>escHtml(s);
+  let ADDR_ITEMS=[], addrLoading=false, addrLastLoad=0;
+  function localDateStr(d=new Date()){
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function ensureAddrFilters(){
+    const day=$('addrDay');
+    if(day && !day.value) day.value=localDateStr();
+  }
+  async function loadAddressReview(force){
+    if(addrLoading) return;
+    if(!force && Date.now()-addrLastLoad<8000) return;
+    if(addressCorrectionBusy()) return;
+    ensureAddrFilters();
+    addrLoading=true;
+    try{
+      const day=($('addrDay')&&$('addrDay').value)||localDateStr();
+      const q=($('addrQ')&&$('addrQ').value.trim())||'';
+      const p=new URLSearchParams({limit:'1000',offset:'0',day,q});
+      const r=await fetch('/api/admin/address-review?'+p.toString());
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok || !j.ok){ throw new Error(j.error||'載入失敗'); }
+      ADDR_ITEMS=j.items||[];
+      addrLastLoad=Date.now();
+      const c=$('addrCount'); if(c) c.textContent=`${j.day||day} · ${ADDR_ITEMS.length} 筆`;
+      renderAddressOrders(ADDR_ITEMS);
+    }catch(e){
+      const body=$('addrBody'); if(body) body.innerHTML='<tr><td colspan="7" class="empty">地址修正清單載入失敗：'+escHtml(e.message||e)+'</td></tr>';
+    }finally{ addrLoading=false; }
+  }
+  function orderEditable(o){ return !!(o&&o.id); }
+  function addressCorrectionBusy(){
+    const body=$('addrBody'); if(!body) return false;
+    const active=document.activeElement;
+    if(active && body.contains(active)) return true;
+    return Array.from(body.querySelectorAll('audio')).some(a=>!a.paused && !a.ended);
+  }
+  function renderAddressOrders(orders){
+    const body=$('addrBody'); if(!body) return;
+    body.innerHTML = orders.length ? orders.map(o=>{
+      const editable=orderEditable(o);
+      const oid=escAttr(o.id);
+      const callOnly=String(o.id||'').indexOf('call:')===0;
+      const pickup=escAttr(o.correct_address||o.pickup_normalized||'');
+      const state=escHtml(ostat[o.status]||o.status||'—');
+      const flagged=Number(o.flagged_inaccurate||0)===1;
+      const chase=!!o.is_chase_call;
+      const corrected=o.corrected_at||o.correction_at;
+      const viaMap={qa:'後台辨識校正',edit_pickup:'後台地址修正',open_signup:'開報名前修正',add_dispatch:'追加派車修正',driver_ai:'司機端AI校正'};
+      const corrBy=escHtml(o.corrected_by_name||'舊資料未記錄');
+      const corrVia=escHtml(viaMap[o.corrected_via]||o.corrected_via||'地址修正');
+      const corrInfo=corrected?`<span class="tag">已校正</span><span class="addr-corrected">修正者：${corrBy}<br>${corrVia} · ${fmtTime(corrected)}</span>`:'';
+      const callNote=callOnly?'<span class="addr-note">只有來電/錄音，沒有建立派車單；可聽錄音後寫入 AI 學習。</span>':'';
+      const chaseInfo=chase?`<span class="addr-flag" title="這通是客人催車，已有相關派車流程">💢 催車電話${o.chase_urged_at?' · '+fmtTime(o.chase_urged_at):''}</span>`:'';
+      const stateCell=`<div class="addr-state"><span>${state}</span>${callNote}${chaseInfo}${flagged?'<span class="addr-flag" title="班長在司機端按了辨識不清">🚩 班長標記 AI辨識不清</span>':''}${corrInfo}</div>`;
+      const input=editable
+        ? `<input id="addr_${oid}" value="${pickup}" placeholder="上車地址" style="width:100%;min-width:320px">`
+        : `<span style="color:var(--gray)">${escHtml(o.pickup_normalized||'—')}</span>`;
+      const beforeAddr=(o.correction_ai_guess||'').trim();
+      const beforeInfo=corrected&&beforeAddr?`<div class="addr-note">校正前：${escHtml(beforeAddr)}</div>`:'';
+      const learned=corrected&&o.correct_address?`<div class="addr-learned">校正後：${escHtml(o.correct_address)}</div>`:'';
+      const action=editable
+        ? `<button class="btn p sm" id="addrBtn_${oid}" onclick="saveOrderAddress('${oid}')">${callOnly?'寫入AI學習':'修正並學習'}</button>`
+        : '<span style="color:var(--gray);font-size:12px">無訂單</span>';
+      const audio=(o.call_id && (o.recording_count||0)>0)
+        ? `<audio controls preload="none" src="/api/admin/qa-audio/${encodeURIComponent(o.call_id)}" style="width:210px;max-width:22vw"></audio>`
+        : '<span style="color:var(--gray);font-size:12px">無錄音</span>';
+      return `<tr${(flagged||chase)?' class="addr-flag-row"':''}>
+        <td>${fmtTime(o.created_at)}</td>
+        <td>${stateCell}</td>
+        <td>${escHtml(o.caller_number||'—')}</td>
+        <td>${audio}</td>
+        <td>${escHtml(o.driver_name||'—')}</td>
+        <td>${input}${beforeInfo}${learned}</td>
+        <td style="white-space:nowrap">${action}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="7" class="empty">目前沒有訂單</td></tr>';
+  }
+  async function saveOrderAddress(oid){
+      const inp=$('addr_'+oid), btn=$('addrBtn_'+oid);
+      const addr=inp?inp.value.trim():'';
+    if(!addr){ alert('請輸入上車地址'); if(inp) inp.focus(); return; }
+    if(btn){ btn.disabled=true; btn.textContent='同步中…'; }
+    try{
+      const callOnly=String(oid||'').indexOf('call:')===0;
+      const r=await fetch(callOnly?'/api/admin/qa-correct':`/api/orders/${encodeURIComponent(oid)}/edit-pickup`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(callOnly?{order_id:oid,correct_address:addr}:{pickup:addr})
+      });
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok || !j.ok){ alert(j.error||'改地址失敗'); return; }
+      alert(callOnly?'✅ 已寫入 AI 學習。':'✅ 地址已同步到司機端'+(j.learned?'，也已寫入 AI 學習。':'。'));
+      if(inp) inp.blur();
+      if(btn) btn.blur();
+      addrLastLoad=0;
+      loadAddressReview(true);
+      refresh();
+    }catch(e){ alert('改地址失敗:'+e); }
+    finally{ if(btn){ btn.disabled=false; btn.textContent=String(oid||'').indexOf('call:')===0?'寫入AI學習':'修正並學習'; } }
+  }
+
+  let LANDMARKS=[];
+  function lmEsc(v){
+    return String(v==null?'':v).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function clearLandmarkForm(){
+    $('lmId').value=''; $('lmName').value=''; $('lmAddress').value=''; $('lmAliases').value=''; $('lmNote').value='';
+    $('lmActive').checked=true;
+  }
+  async function loadLandmarks(){
+    const body=$('landBody'); if(!body) return;
+    try{
+      const j=await (await fetch('/api/admin/landmarks')).json();
+      LANDMARKS=(j&&j.items)||[];
+      renderLandmarks();
+    }catch(e){
+      body.innerHTML='<tr><td colspan="7" class="empty">地標庫載入失敗</td></tr>';
+    }
+  }
+  function renderLandmarks(){
+    const body=$('landBody'); if(!body) return;
+    if(!LANDMARKS.length){
+      body.innerHTML='<tr><td colspan="7" class="empty">尚未建立地標</td></tr>';
+      return;
+    }
+    body.innerHTML=LANDMARKS.map(function(x){
+      const active=Number(x.active)!==0;
+      const label=(x.new_label||'').trim();
+      const statusHtml='<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">'
+        +'<span class="tag" style="background:'+(active?'rgba(22,163,74,.13);color:#16a34a':'rgba(148,163,184,.16);color:var(--gray)')+'">'+(active?'啟用':'停用')+'</span>'
+        +(label?'<span class="tag" style="background:'+(label==='新啟用'?'rgba(245,158,11,.15);color:#d97706':'rgba(34,211,238,.15);color:var(--brand)')+'">'+lmEsc(label)+'</span>':'')
+        +'</div>';
+      const aliases=(x.aliases||'').split(/\n|,|\uFF0C|\u3001/).map(s=>s.trim()).filter(Boolean);
+      return '<tr>'
+        +'<td>'+statusHtml+'</td>'
+        +'<td><b>'+lmEsc(x.name||'')+'</b></td>'
+        +'<td style="min-width:300px;max-width:420px;white-space:normal"><button class="btn g sm" onclick="loadLandmarkAudio('+x.id+')">🎧 找錄音</button><div id="lmAud'+x.id+'" style="margin-top:6px"></div></td>'
+        +'<td style="max-width:260px;white-space:normal">'+(aliases.map(lmEsc).join('、')||'<span class="sub">—</span>')+'</td>'
+        +'<td id="lmAddr'+x.id+'" style="max-width:360px;white-space:normal">'+(lmEsc(x.address||'')||'<span class="sub">只標準化名稱</span>')+'</td>'
+        +'<td style="max-width:220px;white-space:normal">'+(lmEsc(x.note||'')||'<span class="sub">—</span>')+'</td>'
+        +'<td style="white-space:nowrap"><button class="btn g sm" onclick="editLandmark('+x.id+')">編輯</button> '
+        +'<button class="btn p sm" onclick="hideLandmark('+x.id+')">巡完隱藏</button> '
+        +'<button class="btn r sm" onclick="delLandmark('+x.id+')">刪除</button></td>'
+        +'</tr>';
+    }).join('');
+  }
+  async function loadLandmarkAudio(id){
+    const box=$('lmAud'+id); if(!box) return;
+    const lm=LANDMARKS.find(v=>Number(v.id)===Number(id))||{};
+    box.innerHTML='<div class="sub">查找錄音中…</div>';
+    try{
+      const j=await (await fetch('/api/admin/landmarks/'+id+'/audio')).json();
+      const items=(j&&j.items)||[];
+      if(!items.length){ box.innerHTML='<div class="sub">沒有找到相關錄音</div>'; return; }
+      box.innerHTML=items.map(function(a){
+        const rid=Number(a.recording_id||0);
+        const src=rid?('/api/admin/qa-recording-audio/'+encodeURIComponent(rid)):('/api/admin/qa-audio/'+encodeURIComponent(a.call_id||''));
+        const meta=[a.created_at||'', a.pickup?('上車: '+a.pickup):'', a.matched_term?('關鍵: '+a.matched_term):''].filter(Boolean).join(' · ');
+        const current=lm.address||a.pickup||a.matched_term||lm.name||'';
+        const fixId='lmFix_'+id+'_'+rid;
+        const btnId='lmFixBtn_'+id+'_'+rid;
+        return '<div data-lm-audio="1" style="border:1px solid var(--line);border-radius:8px;padding:7px;margin:6px 0;background:var(--panel2)">'
+          +'<audio controls preload="none" src="'+src+'" style="width:230px;max-width:100%"></audio>'
+          +(rid?'<label style="display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--gray);font-size:12.5px;font-weight:800;cursor:pointer"><input type="checkbox" onchange="markLandmarkAudioOk('+rid+',this)"> 聽過沒問題</label>':'')
+          +(rid?'<div style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="'+fixId+'" value="'+lmEsc(current)+'" placeholder="更正 AI 辨識的地標地址" style="flex:1;min-width:0"><button id="'+btnId+'" class="btn p sm" onclick="correctLandmarkAudio('+rid+','+id+')" style="white-space:nowrap">更正學習</button></div>':'')
+          +'<div class="sub" style="margin-top:4px">'+lmEsc(meta)+'</div>'
+          +(a.transcript?'<details style="margin-top:4px"><summary class="sub" style="cursor:pointer">逐字稿</summary><div style="font-size:12px;line-height:1.5;margin-top:4px">'+lmEsc(a.transcript)+'</div></details>':'')
+          +'</div>';
+      }).join('');
+    }catch(e){
+      box.innerHTML='<div class="sub">錄音載入失敗</div>';
+    }
+  }
+  async function markLandmarkAudioOk(recordingId, el){
+    if(!recordingId) return;
+    el.disabled=true;
+    try{
+      const r=await fetch('/api/admin/landmark-audio/'+encodeURIComponent(recordingId)+'/reviewed',{method:'POST'});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok || !j.ok) throw new Error((j&&j.error)||'mark failed');
+      const box=el.closest('[id^="lmAud"]');
+      const card=el.closest('[data-lm-audio]');
+      if(card) card.remove();
+      if(box && !box.querySelector('[data-lm-audio]')){
+        box.innerHTML='<div class="sub">這個地標目前沒有未整理錄音，已從新啟用清單收起。</div>';
+        const lid=String(box.id||'').replace('lmAud','');
+        if(lid) await hideLandmarkSilently(lid);
+      }
+    }catch(e){
+      el.checked=false;
+      el.disabled=false;
+      alert('標記失敗，請再試一次');
+    }
+  }
+  async function correctLandmarkAudio(recordingId, landmarkId){
+    const inp=$('lmFix_'+landmarkId+'_'+recordingId);
+    const btn=$('lmFixBtn_'+landmarkId+'_'+recordingId);
+    const addr=(inp&&inp.value||'').trim();
+    if(!addr){ alert('請輸入更正後的地標地址'); if(inp) inp.focus(); return; }
+    if(btn){ btn.disabled=true; btn.textContent='學習中…'; }
+    try{
+      const r=await fetch('/api/admin/landmark-audio/'+encodeURIComponent(recordingId)+'/correct',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({landmark_id:landmarkId,address:addr})
+      });
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok || !j.ok) throw new Error((j&&j.error)||'correct failed');
+      const lm=LANDMARKS.find(v=>Number(v.id)===Number(landmarkId));
+      if(lm) lm.address=addr;
+      const cell=$('lmAddr'+landmarkId);
+      if(cell) cell.innerHTML=lmEsc(addr);
+      alert('已更正地標地址並加入 AI 學習樣本'+(j.updated?'，原訂單也已更新':''));
+    }catch(e){
+      alert('更正失敗，請再試一次');
+    }finally{
+      if(btn){ btn.disabled=false; btn.textContent='更正學習'; }
+    }
+  }
+  async function hideLandmark(id){
+    if(!confirm('這個地標巡完沒問題，先隱藏到有新錄音再顯示？')) return;
+    const r=await fetch('/api/admin/landmarks/'+encodeURIComponent(id)+'/hide',{method:'POST'});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok || !j.ok){ alert('隱藏失敗，請再試一次'); return; }
+    LANDMARKS=LANDMARKS.filter(v=>Number(v.id)!==Number(id));
+    renderLandmarks();
+  }
+  async function hideLandmarkSilently(id){
+    try{
+      const r=await fetch('/api/admin/landmarks/'+encodeURIComponent(id)+'/hide',{method:'POST'});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok && j.ok){ LANDMARKS=LANDMARKS.filter(v=>Number(v.id)!==Number(id)); renderLandmarks(); }
+    }catch(e){}
+  }
+  function editLandmark(id){
+    const x=LANDMARKS.find(v=>Number(v.id)===Number(id)); if(!x) return;
+    $('lmId').value=x.id||''; $('lmName').value=x.name||''; $('lmAddress').value=x.address||'';
+    $('lmAliases').value=x.aliases||''; $('lmNote').value=x.note||''; $('lmActive').checked=Number(x.active)!==0;
+    $('lmName').focus();
+  }
+  async function saveLandmark(){
+    const name=$('lmName').value.trim();
+    if(!name){ alert('請輸入地標名稱'); return; }
+    const body={
+      id:$('lmId').value||null,
+      name,
+      address:$('lmAddress').value.trim(),
+      aliases:$('lmAliases').value.trim(),
+      note:$('lmNote').value.trim(),
+      active:$('lmActive').checked
+    };
+    const r=await fetch('/api/admin/landmarks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({ok:false}));
+    if(!r.ok || !j.ok){ alert('地標儲存失敗'); return; }
+    clearLandmarkForm(); loadLandmarks();
+  }
+  async function delLandmark(id){
+    if(!confirm('確定刪除這個地標？')) return;
+    await fetch('/api/admin/landmarks/'+id,{method:'DELETE'});
+    loadLandmarks();
+  }
+
+  function renderPartners(){
+    $('partnerBody').innerHTML = PARTNERS.map((p,i)=>`<tr>
+      <td><input value="${escAttr(p.name)}" oninput="partnerEdit(${i},'name',this.value)" style="width:150px"></td>
+      <td><input type="number" value="${p.share}" oninput="partnerEdit(${i},'share',this.value)" style="width:90px"></td>
+      <td id="pamt_${i}" style="color:var(--brand);font-weight:800">$0</td>
+      <td style="text-align:right">${PARTNERS.length>1?`<button class="btn g sm" style="color:var(--red)" onclick="rmPartner(${i})">移除</button>`:''}</td>
+    </tr>`).join('') || '<tr><td colspan="4" class="empty">尚未設定老闆</td></tr>';
+    recalcPartners();
+  }
+  function recalcPartners(){
+    const total=PARTNERS.reduce((a,p)=>a+(parseFloat(p.share)||0),0)||1;
+    PARTNERS.forEach((p,i)=>{
+      const amt=Math.round(partnerNet*(parseFloat(p.share)||0)/total);
+      const cell=$('pamt_'+i); if(cell) cell.textContent=(amt<0?'−$'+Math.abs(amt):'$'+amt);
+    });
+    const sum=PARTNERS.reduce((a,p)=>a+(parseFloat(p.share)||0),0);
+    $('partnerTag').textContent=`本月淨利 ${partnerNet<0?'−$'+Math.abs(partnerNet):'$'+partnerNet} · 共 ${PARTNERS.length} 位`;
+    $('partnerHint').textContent = Math.abs(sum-100)>0.01 ? `比例合計 ${sum}%（非 100 也行，會按比例分）` : '比例合計 100%';
+  }
+  function partnerEdit(i,field,val){
+    PARTNERS[i][field] = field==='share' ? val : val;
+    partnerDirty=true; recalcPartners();
+  }
+  function addPartner(){ PARTNERS.push({name:'老闆'+(PARTNERS.length+1),share:0}); partnerDirty=true; renderPartners(); }
+  function rmPartner(i){ PARTNERS.splice(i,1); partnerDirty=true; renderPartners(); }
+  function savePartners(){
+    const clean=PARTNERS.map(p=>({name:(p.name||'').trim()||'老闆',share:parseFloat(p.share)||0}));
+    if(!clean.length){alert('至少要一位老闆');return;}
+    partnerDirty=false;
+    post('/api/admin/partners',{partners:clean});
+  }
+  function addResv(){
+    const name=$('rName').value.trim(), addr=$('rAddr').value.trim(), t=$('rTime').value;
+    if(!addr){alert('請輸入地址');return;}
+    post('/api/reservations',{name,address:addr,reserve_at:t}); $('rName').value='';$('rAddr').value='';$('rTime').value='';
+  }
+  async function delResv(id){ await fetch('/api/reservations/'+id,{method:'DELETE'}); refresh(); }
+
+  let serverMetricsLoading=false, serverMetricsLast=0;
+  function srvText(id,val){ const el=$(id); if(el) el.textContent=(val===null||val===undefined||val==='')?'—':val; }
+  function srvPct(v){ return (v===null||v===undefined)?'—':(Number(v).toFixed(Number(v)>=100?0:1)+'%'); }
+  function srvMs(v){ return (v===null||v===undefined)?'—':(Number(v)>=1000?(Number(v)/1000).toFixed(1)+'s':Math.round(Number(v))+'ms'); }
+  function srvDur(sec){
+    sec=Number(sec)||0;
+    const d=Math.floor(sec/86400), h=Math.floor((sec%86400)/3600), m=Math.floor((sec%3600)/60);
+    if(d>0) return `${d}天 ${h}時`;
+    if(h>0) return `${h}時 ${m}分`;
+    return `${m}分 ${Math.floor(sec%60)}秒`;
+  }
+  function renderServerMetrics(d){
+    const level=d.level||'ok';
+    const state=$('srvState');
+    if(state){
+      state.className='server-state '+(level==='ok'?'':level);
+      state.innerHTML=`<span class="dot"></span><span>${level==='danger'?'異常':(level==='warn'?'注意':'正常')}</span>`;
+    }
+    const svc=d.service||{}, p=d.process||{}, h=d.health||{}, n=d.network||{}, rt=d.runtime||{}, dbi=d.database||{};
+    srvText('srvHealth', h.ok?srvMs(h.ms):'失敗');
+    srvText('srvCpu', srvPct(p.cpu_pct));
+    srvText('srvDbFd', p.db_fd);
+    srvText('srvFd', p.fd);
+    srvText('srvConn', n.established);
+    srvText('srvRestarts', svc.restarts);
+    srvText('srvUpdated', d.checked_at ? '更新 '+new Date(d.checked_at).toLocaleTimeString('zh-TW') : '—');
+    srvText('srvService', `${svc.name||'taxi.service'} · ${svc.active||'unknown'} / ${svc.sub||'unknown'}`);
+    srvText('srvPid', `${p.pid||'—'} / ${p.threads||'—'} threads`);
+    srvText('srvStarted', svc.started_at||svc.active_since||'—');
+    srvText('srvUptime', srvDur(p.uptime_sec));
+    srvText('srvLoad', (rt.loadavg&&rt.loadavg.length)?rt.loadavg.join(' / '):'—');
+    srvText('srvDbSize', dbi.size_mb!=null ? dbi.size_mb+' MB' : '—');
+    srvText('srvFeedCache', rt.feed_cache);
+    srvText('srvDriverFeedCache', rt.driver_feed_cache);
+    srvText('srvThreadpool', rt.threadpool_tokens);
+    const issues=d.issues||[];
+    const box=$('srvIssues');
+    if(box){
+      box.innerHTML=issues.length
+        ? issues.map(i=>`<div class="server-issue ${i.level||''}">${escHtml(i.text||'')}</div>`).join('')
+        : '<div class="server-issue">目前沒有偵測到異常。若 DB 連線或 FD 開始往上堆，這裡會先變黃/紅。</div>';
+    }
+  }
+  async function loadServerMetrics(force){
+    if(serverMetricsLoading) return;
+    if(!force && Date.now()-serverMetricsLast<7000) return;
+    serverMetricsLoading=true;
+    try{
+      const r=await fetch('/api/admin/server-metrics');
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok || d.ok===false) throw new Error(d.error||'讀取失敗');
+      serverMetricsLast=Date.now();
+      renderServerMetrics(d);
+    }catch(e){
+      const state=$('srvState');
+      if(state){ state.className='server-state danger'; state.innerHTML='<span class="dot"></span><span>讀取失敗</span>'; }
+      const box=$('srvIssues');
+      if(box) box.innerHTML='<div class="server-issue danger">監控 API 讀取失敗：'+escHtml(e.message||e)+'</div>';
+    }finally{ serverMetricsLoading=false; }
+  }
+
+  let refreshBusy=false;
+  async function refresh(){
+    if(refreshBusy) return;
+    refreshBusy=true;
+    try{
+      const r=await fetch('/api/admin/feed');
+      if(r.status===401){ location.href='/admin/login'; return; }
+      render(await r.json());
+      if($('ai')?.classList.contains('on')) loadAiUsage();
+      if($('sys')?.classList.contains('on')) loadServerMetrics(false);
+    }catch(e){ console.error(e); }
+    finally{ refreshBusy=false; }
+  }
+  setInterval(()=>{ $('clock').textContent=new Date().toLocaleTimeString('zh-TW'); },1000);
+  function loop(){ refresh().finally(()=>setTimeout(loop,3000)); }
+  loadMaps(); loop();
+</script>
+</body>
+</html>

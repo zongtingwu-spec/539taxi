@@ -1,0 +1,84 @@
+# Runtime secrets / local-only config
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Databases and SQLite runtime files
+*.db
+*.db-shm
+*.db-wal
+taxi.db
+demo.db*
+
+# Audio/video/log/runtime artifacts
+*.wav
+*.mp3
+*.mp4
+*.aac
+*.apk
+*.jpg
+*.jpeg
+*.log
+recordings/
+voice_samples/
+舊版/
+
+# Python caches / virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local Codex / agent scratch data
+.agents/
+.codex-remote-attachments/
+
+# Local scratch / one-off migration workspaces
+_*.py
+_*.sh
+_demos/
+_asterisk_snapshot/
+demo_mockups/
+
+# Historical mirrors and backup files stay outside Git.
+539mirror_*.tgz
+*.tgz
+*.bak
+*.bak*
+*.orig
+*.live.fix.py
+backups/
+_bak*/
+_pre_*.db
+_pre_*.db-*
+_db_snapshot.db
+_db_snapshot.db-*
+_git_prebaseline_backup_*/
+_git_live_snapshot_*/
+_git_baseline_dirs.txt
+_mac_live_*/
+_mac_patch/
+_remote_*
+_deploy_*/
+
+# Generated reports / large binary documents
+*.pdf
+
+# Local test server outputs
+server*.log
+server*.err.log
+
+# ── Excluded from public repo (customer data / pricing / on-site infra creds) ──
+corrections.json
+known_addresses.json
+corrections/
+sip_asterisk/
+539_改動彙整_報價明細_*.md
+539_南昌報價與AI成本交接_*.md
+deploy_local_mac.ps1
+deploy_3fix.sh
+deploy_5items.sh
+deploy_eldercard.sh
+deploy_eldercard2.sh

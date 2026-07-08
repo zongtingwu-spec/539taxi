@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>南昌車行 · 來電收聽</title>
+<style>
+  :root{ --bg:#111418; --card:#1a1f26; --accent:#ffc400; --accent2:#ff9d00;
+         --ok:#27c93f; --warn:#ffb300; --err:#ff4d4f; --txt:#f2f4f7; --sub:#9aa4b2; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; }
+  body{ background:radial-gradient(120% 90% at 50% -10%, #1d2530 0%, var(--bg) 60%);
+        color:var(--txt); font-family:-apple-system,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+        display:flex; flex-direction:column; align-items:center;
+        padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom)); min-height:100%; }
+  .top{ display:flex; align-items:center; gap:10px; font-size:20px; font-weight:800; letter-spacing:.5px; margin-top:8px; }
+  .top .dot{ width:11px; height:11px; border-radius:50%; background:var(--sub); box-shadow:0 0 0 0 rgba(0,0,0,0); }
+  .top.live .dot{ background:var(--ok); animation:pulse 1.4s infinite; }
+  .top.connecting .dot{ background:var(--warn); animation:pulse 1s infinite; }
+  .top.reconnect .dot{ background:var(--err); animation:pulse .7s infinite; }
+  @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(39,201,63,.5)} 70%{box-shadow:0 0 0 12px rgba(39,201,63,0)} 100%{box-shadow:0 0 0 0 rgba(39,201,63,0)} }
+  .sub{ color:var(--sub); font-size:15px; margin-top:6px; text-align:center; }
+
+  .stage{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; }
+  /* 大圓鈕 */
+  .btn{ width:min(64vw,260px); aspect-ratio:1; border-radius:50%; border:none; cursor:pointer;
+        background:linear-gradient(160deg,var(--accent),var(--accent2)); color:#1a1200;
+        font-size:30px; font-weight:900; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+        box-shadow:0 18px 50px -12px rgba(255,196,0,.55), inset 0 -6px 18px rgba(0,0,0,.18);
+        transition:transform .12s ease, filter .2s; user-select:none; }
+  .btn:active{ transform:scale(.96); }
+  .btn .ic{ font-size:64px; line-height:1; }
+  .btn.on{ background:linear-gradient(160deg,#2b333d,#202830); color:var(--txt);
+           box-shadow:0 14px 40px -14px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,196,0,.35); }
+  /* 等化器 */
+  .eq{ display:flex; gap:6px; align-items:flex-end; height:40px; margin-top:26px; opacity:0; transition:opacity .3s; }
+  .eq.show{ opacity:1; }
+  .eq i{ width:7px; background:linear-gradient(var(--accent),var(--accent2)); border-radius:4px; height:10px; animation:bounce 1s infinite ease-in-out; }
+  .eq i:nth-child(2){ animation-delay:.15s } .eq i:nth-child(3){ animation-delay:.3s }
+  .eq i:nth-child(4){ animation-delay:.45s } .eq i:nth-child(5){ animation-delay:.6s }
+  .eq i:nth-child(6){ animation-delay:.75s } .eq i:nth-child(7){ animation-delay:.2s }
+  @keyframes bounce{ 0%,100%{height:10px} 50%{height:38px} }
+  .state{ margin-top:22px; font-size:26px; font-weight:800; }
+  .state small{ display:block; font-size:14px; font-weight:500; color:var(--sub); margin-top:4px; }
+
+  /* 控制列 */
+  .ctl{ width:100%; max-width:420px; background:var(--card); border-radius:18px; padding:16px 18px; margin-top:18px;
+        display:flex; flex-direction:column; gap:14px; }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .row label{ font-size:16px; }
+  input[type=range]{ flex:1; accent-color:var(--accent); height:28px; }
+  .sw{ position:relative; width:52px; height:30px; }
+  .sw input{ opacity:0; width:100%; height:100%; margin:0; }
+  .sw span{ position:absolute; inset:0; background:#39424d; border-radius:30px; transition:.2s; }
+  .sw span::after{ content:""; position:absolute; width:24px; height:24px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  .sw input:checked + span{ background:var(--accent); }
+  .sw input:checked + span::after{ transform:translateX(22px); }
+  .hint{ color:var(--sub); font-size:13px; text-align:center; margin-top:16px; line-height:1.6; }
+</style>
+</head>
+<body>
+  <div class="top" id="top"><span class="dot"></span><span>南昌車行 · 來電收聽</span></div>
+  <div class="sub">下車也能聽客人來電報地址 · 純收聽</div>
+
+  <div class="stage">
+    <button class="btn" id="btn" aria-label="收聽">
+      <span class="ic" id="ic">▶</span>
+      <span id="btxt">收聽</span>
+    </button>
+    <div class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="state"><span id="state">待機中</span><small id="state2">按下大按鈕開始收聽</small></div>
+  </div>
+
+  <div class="ctl">
+    <div class="row"><label>🔊 音量</label><input type="range" id="vol" min="0" max="1" step="0.05" value="1"></div>
+    <div class="row"><label>📱 螢幕恆亮(邊聽不關螢幕)</label>
+      <span class="sw"><input type="checkbox" id="wake" checked><span></span></span></div>
+  </div>
+  <div class="hint">🎧 吃飯、聊天、上廁所時打開就能聽<br>有客人來電就會聽到,沒通話時是安靜的</div>
+
+  <audio id="audio" preload="none" playsinline></audio>
+<script>
+const audio=document.getElementById('audio'), top=document.getElementById('top');
+const btn=document.getElementById('btn'), ic=document.getElementById('ic'), btxt=document.getElementById('btxt');
+const eq=document.getElementById('eq'), stEl=document.getElementById('state'), st2=document.getElementById('state2');
+const vol=document.getElementById('vol'), wake=document.getElementById('wake');
+let active=false, reTimer=null, wakeLock=null;
+
+function setStatus(s){
+  top.className='top'+(s==='live'?' live':s==='idle'?'':' '+s);
+  const map={idle:['待機中','按下大按鈕開始收聽'],connecting:['連線中…','正在接上無線電'],
+             live:['🟢 收聽中','有人講話就會聽到'],reconnect:['🔴 斷線,重連中…','網路不穩,自動重試']};
+  const [a,b]=map[s]||map.idle; stEl.textContent=a; st2.textContent=b;
+  eq.classList.toggle('show', s==='live');
+}
+function connect(){ audio.src='/radio.mp3?t='+Date.now(); audio.volume=parseFloat(vol.value); audio.play().catch(()=>{}); }
+function start(){ active=true; btn.classList.add('on'); ic.textContent='⏸'; btxt.textContent='停止';
+  setStatus('connecting'); connect(); reqWake(); setMedia(); }
+function stop(){ active=false; clearTimeout(reTimer); btn.classList.remove('on'); ic.textContent='▶'; btxt.textContent='收聽';
+  audio.pause(); audio.removeAttribute('src'); audio.load(); setStatus('idle'); relWake(); }
+btn.onclick=()=> active?stop():start();
+
+audio.addEventListener('playing',()=>{ if(active) setStatus('live'); });
+audio.addEventListener('waiting',()=>{ if(active) setStatus('connecting'); });
+['error','stalled','ended'].forEach(ev=>audio.addEventListener(ev,()=>{
+  if(!active) return; setStatus('reconnect'); clearTimeout(reTimer); reTimer=setTimeout(connect,1500);
+}));
+vol.oninput=()=> audio.volume=parseFloat(vol.value);
+
+// 螢幕恆亮(Wake Lock)
+async function reqWake(){ try{ if('wakeLock'in navigator && wake.checked && active) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+function relWake(){ try{ wakeLock&&wakeLock.release(); }catch(e){} wakeLock=null; }
+wake.onchange=()=> wake.checked? reqWake():relWake();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&active) reqWake(); });
+
+// 鎖屏/通知列媒體控制 + 背景續播
+function setMedia(){ if(!('mediaSession'in navigator))return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:'來電收聽',artist:'南昌車行',album:'即時派遣'});
+  navigator.mediaSession.setActionHandler('play',start);
+  navigator.mediaSession.setActionHandler('pause',stop);
+}
+setStatus('idle');
+</script>
+</body>
+</html>

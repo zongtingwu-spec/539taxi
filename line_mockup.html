@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-font-smoothing:antialiased; }
+  body{ font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
+  .canvas{ width:1180px; padding:30px 32px 34px; background:linear-gradient(135deg,#f3f6fb,#e7edf6); }
+  .head{ text-align:center; margin-bottom:20px; }
+  .head h1{ font-size:30px; color:#13314f; letter-spacing:1px; }
+  .head p{ font-size:17px; color:#5a708a; margin-top:7px; }
+  .head .tag{ display:inline-block; margin-top:10px; background:#06C755; color:#fff; font-size:15px;
+             font-weight:700; padding:5px 16px; border-radius:20px; }
+  .row{ display:flex; gap:30px; justify-content:center; }
+  .col{ width:330px; }
+  .phone{ width:330px; height:602px; background:#1c1f24; border-radius:38px; padding:11px;
+          box-shadow:0 16px 40px rgba(20,40,70,.22); }
+  .screen{ width:100%; height:100%; background:#9db6d6; border-radius:28px; overflow:hidden;
+           display:flex; flex-direction:column; position:relative; }
+  .lhead{ background:#06C755; color:#fff; display:flex; align-items:center; gap:9px;
+          padding:13px 14px; font-size:20px; font-weight:700; flex:0 0 auto; }
+  .lhead .bk{ font-size:23px; opacity:.95; }
+  .lhead .dots{ margin-left:auto; font-size:20px; letter-spacing:2px; opacity:.9; }
+  .chat{ padding:16px 14px 6px; display:flex; flex-direction:column; gap:13px; }
+  .chatfill{ flex:1 1 auto; overflow:hidden; }
+  .botline{ display:flex; gap:9px; align-items:flex-end; }
+  .ava{ width:40px; height:40px; border-radius:50%; background:#fff; flex:0 0 auto;
+        display:flex; align-items:center; justify-content:center; font-size:21px;
+        box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  .bbl{ background:#fff; border-radius:6px 18px 18px 18px; padding:12px 15px; font-size:19px;
+        line-height:1.5; color:#1a2230; max-width:228px; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .me{ align-self:flex-end; }
+  .me .bbl{ background:#06C755; color:#fff; border-radius:18px 6px 18px 18px; }
+  /* giant single button */
+  .bigwrap{ flex:1 1 auto; display:flex; flex-direction:column; padding:4px 16px 16px; }
+  .bigbtn{ flex:1 1 auto; background:linear-gradient(160deg,#10b86a,#079a55); border-radius:26px; color:#fff;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+        box-shadow:0 10px 22px rgba(7,154,85,.38); margin-bottom:13px; }
+  .bigbtn .bic{ font-size:70px; line-height:1; }
+  .bigbtn .btx{ font-size:32px; font-weight:900; letter-spacing:2px; }
+  .bigbtn .bsub{ font-size:17px; opacity:.92; }
+  .callreal{ flex:0 0 auto; text-align:center; background:#fff; color:#d63d3d; border:2px solid #f1c7c7;
+        border-radius:16px; padding:13px; font-size:20px; font-weight:800; }
+  /* location card */
+  .loc{ width:210px; align-self:flex-end; border-radius:16px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+  .loc .map{ height:108px; background:linear-gradient(115deg,#cfe6cf,#bcd9e8 55%,#d7e7c9); position:relative; }
+  .loc .map .grid{ position:absolute; inset:0;
+       background:linear-gradient(#ffffff88 1px,transparent 1px) 0 0/100% 26px,
+        linear-gradient(90deg,#ffffff88 1px,transparent 1px) 0 0/30px 100%,
+        linear-gradient(125deg,transparent 46%,#f4b942cc 46% 53%,transparent 53%); opacity:.7; }
+  .loc .map .pin{ position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); font-size:30px;
+       filter:drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  .loc .cap{ background:#fff; padding:9px 12px; font-size:15px; color:#33475e; font-weight:700; }
+  /* confirm card */
+  .card{ background:#fff; border-radius:18px; padding:0 0 14px; max-width:250px; align-self:flex-start;
+         box-shadow:0 2px 6px rgba(0,0,0,.14); overflow:hidden; }
+  .card .top{ background:#06C755; color:#fff; text-align:center; padding:11px; font-size:23px; font-weight:800; }
+  .card .num{ text-align:center; font-size:33px; font-weight:900; color:#10243a; letter-spacing:2px; margin:13px 0 2px; }
+  .card .sub{ text-align:center; font-size:17px; color:#5a708a; }
+  .card .eta{ text-align:center; font-size:27px; font-weight:900; color:#e8562f; margin:11px 0 3px; }
+  .card .drv{ text-align:center; font-size:18px; color:#33475e; margin-bottom:12px; }
+  .card .callbtn{ margin:0 14px; background:#06C755; color:#fff; text-align:center;
+        font-size:21px; font-weight:800; padding:12px; border-radius:14px; }
+  .cap{ margin-top:15px; }
+  .cap .n{ display:inline-block; background:#13314f; color:#fff; width:30px; height:30px; border-radius:50%;
+           font-size:18px; font-weight:800; line-height:30px; text-align:center; }
+  .cap .t{ font-size:20px; font-weight:800; color:#13314f; margin-top:9px; }
+  .cap .d{ font-size:15.5px; color:#5a708a; margin-top:4px; line-height:1.5; }
+  .foot{ text-align:center; margin-top:22px; font-size:15px; color:#7388a0; }
+  .foot b{ color:#06934a; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="head">
+    <h1>南昌 LINE 叫車 ‧ 長輩友善版（示意）</h1>
+    <p>整個畫面就一顆大鈕 ‧ 上車點自動抓 GPS ‧ 目的地上車再跟司機講</p>
+    <div class="tag">一顆鈕 ‧ 按了就有車</div>
+  </div>
+
+  <div class="row">
+
+    <!-- Frame 1: one giant button -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="lhead"><span class="bk">‹</span><span>南昌車行</span><span class="dots">⋮</span></div>
+        <div class="chat">
+          <div class="botline"><div class="ava">🚕</div><div class="bbl">陳阿姨好 😊<br>要叫車，按下面這顆就好</div></div>
+        </div>
+        <div class="bigwrap">
+          <div class="bigbtn"><div class="bic">📍</div><div class="btx">我在這裡叫車</div><div class="bsub">按了就幫您派車</div></div>
+          <div class="callreal">📞 打給真人</div>
+        </div>
+      </div></div>
+      <div class="cap">
+        <span class="n">1</span>
+        <div class="t">打開就一顆大鈕</div>
+        <div class="d">沒有選單、沒有地址要填。看到就會按，按了就有車。卡住就按下面打給真人。</div>
+      </div>
+    </div>
+
+    <!-- Frame 2: pressed -> share location -> dispatching -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="lhead"><span class="bk">‹</span><span>南昌車行</span><span class="dots">⋮</span></div>
+        <div class="chat chatfill">
+          <div class="me"><div class="bbl">📍 我在這裡叫車</div></div>
+          <div class="loc">
+            <div class="map"><div class="grid"></div><div class="pin">📍</div></div>
+            <div class="cap">傳送您現在的位置</div>
+          </div>
+          <div class="botline"><div class="ava">🚕</div><div class="bbl">收到！正在幫您找<br>最近的車 🚕</div></div>
+          <div class="botline"><div class="ava" style="visibility:hidden">🚕</div><div class="bbl" style="font-size:17px">上車點用<b>您的位置</b>，免報地址<br>目的地上車再跟司機說就好 👍</div></div>
+        </div>
+      </div></div>
+      <div class="cap">
+        <span class="n">2</span>
+        <div class="t">按了 → 傳位置 → 派車</div>
+        <div class="d">「傳送位置」這一下就是確認，不會手滑亂叫車。然後就開始幫您派。</div>
+      </div>
+    </div>
+
+    <!-- Frame 3: car found -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="lhead"><span class="bk">‹</span><span>南昌車行</span><span class="dots">⋮</span></div>
+        <div class="chat chatfill">
+          <div class="botline"><div class="ava">🚕</div>
+            <div class="card">
+              <div class="top">✅ 車來了！</div>
+              <div class="num">ABC-1234</div>
+              <div class="sub">白色 ‧ 豐田 Toyota</div>
+              <div class="eta">約 5 分鐘到</div>
+              <div class="drv">司機　王大哥</div>
+              <div class="callbtn">📞 打給司機</div>
+            </div>
+          </div>
+          <div class="botline"><div class="ava" style="visibility:hidden">🚕</div><div class="bbl">車到了會再叫您一聲 😊</div></div>
+        </div>
+      </div></div>
+      <div class="cap">
+        <span class="n">3</span>
+        <div class="t">車來了，大字報給您</div>
+        <div class="d">車牌、顏色、幾分鐘到，大大留在畫面上，可以重看、可以拿給司機看。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    司機收到：<b>地圖上的點</b>（GPS）＋<b>電話</b>（設定時登記過的那支）‧ 找不到人可直接打電話 ‧ 語音聽辨重用現有電話 AI
+  </div>
+</div>
+</body>
+</html>

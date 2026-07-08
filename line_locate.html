@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>南昌車行・定位</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root{ --green:#06C755; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC','PingFang TC',sans-serif;
+    background:var(--green); color:#fff;
+    display:flex; align-items:center; justify-content:center; text-align:center; padding:26px;
+  }
+  .spin{ width:46px; height:46px; border:5px solid rgba(255,255,255,.35); border-top-color:#fff;
+    border-radius:50%; animation:s .8s linear infinite; margin:0 auto 20px; }
+  @keyframes s{ to{ transform:rotate(360deg) } }
+  #msg{ font-size:19px; font-weight:700; line-height:1.75; }
+  .pin{ font-size:52px; margin-bottom:14px; }
+  .rebtn{ margin-top:16px; padding:13px 28px; border:none; border-radius:13px;
+    background:#fff; color:var(--green); font-size:17px; font-weight:800; }
+</style>
+</head>
+<body>
+<div id="box">
+  <div class="pin">📍</div>
+  <div class="spin"></div>
+  <div id="msg">正在定位您的上車位置…<br><span style="font-size:15px;font-weight:600">若跳出視窗,請按【允許】😊</span></div>
+</div>
+<script>
+const LIFF_ID = "2010462659-jF8zfILn";
+let uid = null, pay = "cash", mode = "";
+function show(h){ document.getElementById('box').innerHTML = h; }
+function fail(){ show('<div class="pin">⚠️</div><div id="msg">連線失敗<br>請回 LINE 聊天室打字輸入地址</div>'); }
+
+function goBack(){
+  setTimeout(()=>{
+    try{ if(window.liff && liff.closeWindow){ liff.closeWindow(); return; } }catch(e){}
+    try{ history.back(); }catch(e){}
+    try{ window.close(); }catch(e){}
+  }, 1400);
+}
+
+async function send(lat, lng){
+  show('<div class="spin"></div><div id="msg">定位成功,叫車中…</div>');
+  try{
+    const r = await fetch('/api/line/locate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ uid, pay, lat, lng, mode })
+    });
+    const d = await r.json().catch(()=>({}));
+    if(r.ok && d.needVerify){
+      show('<div class="pin">📱</div><div id="msg">叫車前要先驗證手機<br>請回 LINE 聊天室<br>輸入手機號碼完成驗證 😊</div>'); goBack();
+    } else if(r.ok && d.duplicate){
+      show('<div class="pin">🚕</div><div id="msg">您已有一張叫車進行中<br>請回 LINE 查看 😊</div>'); goBack();
+    } else if(r.ok && d.changed){
+      show('<div class="pin">📍</div><div id="msg">✅ 上車點已更新!<br>請回 LINE 聊天室 😊</div>'); goBack();
+    } else if(r.ok && d.booked){
+      show('<div class="pin">🚕</div><div id="msg">✅ 叫車成功!<br>正在幫您找車,<br>車來了會在 LINE 通知您 😊</div>'); goBack();
+    } else if(r.ok && d.needPhone){
+      show('<div class="pin">📱</div><div id="msg">✅ 上車點已記下!<br>請回 LINE 留一下手機<br>(司機到了好聯絡)😊</div>'); goBack();
+    } else if(r.ok){
+      show('<div class="pin">✅</div><div id="msg">定位成功!<br>請回 LINE 聊天室繼續 😊</div>'); goBack();
+    } else fail();
+  }catch(e){ fail(); }
+}
+
+function locate(high){
+  if(!navigator.geolocation || !uid){ fail(); return; }
+  show('<div class="pin">📍</div><div class="spin"></div><div id="msg">正在定位…' + (high?'<br><span style="font-size:15px;font-weight:600">若跳出視窗,請按【允許】😊</span>':'') + '</div>');
+  navigator.geolocation.getCurrentPosition(
+    p => send(p.coords.latitude, p.coords.longitude),
+    err => {
+      if(high){ locate(false); return; }
+      if(err && err.code === 1){
+        show('<div class="pin">📍</div><div id="msg">需要您的「定位」權限才能叫車<br>請允許後再試一次<br><button class="rebtn" onclick="locate(true)">🔄 重新定位</button><br><br><span style="font-size:14px">或回聊天室直接打字輸入地址</span></div>');
+      } else {
+        show('<div class="pin">⚠️</div><div id="msg">目前取不到您的位置<br><button class="rebtn" onclick="locate(true)">🔄 再試一次</button><br><br><span style="font-size:14px">或回聊天室打字輸入地址</span></div>');
+      }
+    },
+    { enableHighAccuracy: high, timeout: 9000, maximumAge: high ? 0 : 120000 }
+  );
+}
+
+function readPay(){
+  let qs = location.search;
+  if((!qs || (qs.indexOf('pay') < 0 && qs.indexOf('mode') < 0)) && window.liff && liff.state){ qs = liff.state; }
+  const p = new URLSearchParams((qs || '').replace(/^\?/, ''));
+  if(p.get('pay')) pay = p.get('pay');
+  if(p.get('mode')) mode = p.get('mode');
+}
+
+async function start(){
+  try{
+    await liff.init({ liffId: LIFF_ID });
+    readPay();
+    const prof = await liff.getProfile();
+    uid = prof.userId;
+  }catch(e){
+    console.log('liff', e);
+    show('<div class="pin">😊</div><div id="msg">請從 LINE 對話點選單開啟<br>才能叫車喔</div>');
+    return;
+  }
+  if(mode==='verify'){ showVerifyForm(); return; }
+  if(mode==='reserve'){ mode='now'; }  // 預約功能暫停，導回現在叫車
+  locate(true);
+}
+
+function showVerifyForm(){
+  show('<div class="pin">📱</div>'
+    + '<div id="msg">輸入您的手機號碼<br><span style="font-size:14px;font-weight:600">綁定後就能用 LINE 叫車 😊</span></div>'
+    + '<input id="vphone" type="tel" inputmode="numeric" maxlength="15" placeholder="例:0912345678" style="margin-top:16px;width:100%;max-width:300px;padding:14px;border:none;border-radius:12px;font-size:20px;text-align:center;font-weight:700;color:#1a1a1a;background:#fff">'
+    + '<button class="rebtn" onclick="submitVerify()" style="margin-top:14px">送出</button>');
+}
+
+async function submitVerify(){
+  const el = document.getElementById('vphone');
+  const ph = ((el && el.value) || '').replace(/\D/g,'');
+  if(ph.length < 9){ alert('手機號碼怪怪的，請重新輸入 📱'); return; }
+  show('<div class="spin"></div><div id="msg">處理中…</div>');
+  try{
+    const r = await fetch('/api/line/set-phone', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ uid, phone: ph }) });
+    const d = await r.json().catch(()=>({}));
+    if(r.ok && d.ok){
+      const disp = d.verify_phone || '03-852-1712';
+      const tel = d.verify_tel || disp.replace(/\D/g,'');
+      show('<div class="pin">☎️</div>'
+        + '<div id="msg">就差最後一步！<br>請用<b>這支手機</b>撥打：<br>'
+        + '<b style="font-size:30px;letter-spacing:1px">' + disp + '</b><br><br>'
+        + '撥通後<b>響一聲會自動掛斷</b>，不用講話 😊<br>驗證成功會在 LINE 通知您 ✅</div>'
+        + '<a class="rebtn" href="tel:' + tel + '" style="margin-top:16px;text-decoration:none;display:inline-block">📞 直接撥號</a>');
+    } else {
+      show('<div class="pin">⚠️</div><div id="msg">送出失敗，請回 LINE 再試一次</div>');
+    }
+  }catch(e){ show('<div class="pin">⚠️</div><div id="msg">連線失敗，請回 LINE 再試一次</div>'); }
+}
+// ── 預約叫車（mode=reserve）──
+let rLat=null, rLng=null;
+function _fmt(d){ const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+function reserveStart(){
+  show('<div class="spin"></div><div id="msg">載入中…</div>');
+  fetch('/api/line/my-reservations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})})
+    .then(r=>r.json()).then(d=>{
+      if(d && d.reservations && d.reservations.length){ showMyReservations(d.reservations); }
+      else { locateThenForm(); }
+    }).catch(()=>locateThenForm());
+}
+function locateThenForm(){
+  show('<div class="pin">📍</div><div class="spin"></div><div id="msg">正在定位您的上車點…<br><span style="font-size:14px;font-weight:600">若跳出視窗請按【允許】😊</span></div>');
+  if(!navigator.geolocation){ rLat=null; rLng=null; showReserveForm(); return; }
+  navigator.geolocation.getCurrentPosition(
+    p => { rLat=p.coords.latitude; rLng=p.coords.longitude; showReserveForm(); },
+    e => { rLat=null; rLng=null; showReserveForm(); },
+    { enableHighAccuracy:true, timeout:9000, maximumAge:0 }
+  );
+}
+function showMyReservations(list){
+  const wd=['日','一','二','三','四','五','六'];
+  const cards=list.map(r=>{
+    const dt=new Date((r.reserve_at||'').replace(' ','T'));
+    const tt=isNaN(dt)?(r.reserve_at||''):(dt.getMonth()+1)+'/'+dt.getDate()+'（'+wd[dt.getDay()]+'）'+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+    const tip=r.tip>0?'　💰 小費 $'+r.tip:'';
+    const btn=r.status==='pending'
+      ?'<button onclick="cancelResv(\''+r.id+'\')" style="margin-top:10px;width:100%;padding:10px;border:none;border-radius:9px;background:#fff;color:#d9534f;font-weight:800;font-size:15px">❌ 取消這筆預約</button>'
+      :'<div style="font-size:13px;margin-top:8px;opacity:.85">🚕 已在為您安排車輛，要取消請打給我們</div>';
+    return '<div style="background:rgba(255,255,255,.16);border-radius:12px;padding:13px 15px;margin-bottom:10px;text-align:left"><div style="font-size:16px;font-weight:800">📅 '+tt+tip+'</div><div style="font-size:14px;margin-top:4px">📍 '+(r.address||'（已記下位置）')+'</div>'+btn+'</div>';
+  }).join('');
+  show('<div style="width:100%;max-width:360px;text-align:left"><div style="font-size:22px;font-weight:800;text-align:center;margin-bottom:14px">📅 您的預約</div>'+cards+'<button class="rebtn" style="width:100%;margin-top:6px" onclick="locateThenForm()">➕ 再預約一筆</button></div>');
+}
+async function cancelResv(id){
+  show('<div class="spin"></div><div id="msg">取消中…</div>');
+  try{
+    const r=await fetch('/api/line/cancel-reservation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,id})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok && d.ok){ show('<div class="pin">✅</div><div id="msg">已取消預約 😊<br>請回 LINE 查看</div>'); goBack(); }
+    else { reserveStart(); }
+  }catch(e){ reserveStart(); }
+}
+function setTip(v){ const el=document.getElementById('rTip'); if(el) el.value=v; }
+function showReserveForm(){
+  const now=new Date();
+  const minD=new Date(now.getTime()+10*60000);
+  const maxD=new Date(now.getTime()+3*24*3600*1000);
+  const def=new Date(now.getTime()+30*60000);
+  const loc = rLat!=null ? '✅ 已自動定位（地址留白就用定位）' : '請輸入上車地址';
+  const ph = rLat!=null ? '留白＝用目前定位，或直接輸入' : '例：花蓮市中山路100號';
+  show(
+    '<div style="text-align:left;width:100%;max-width:360px">'
+    + '<div style="font-size:22px;font-weight:800;text-align:center;margin-bottom:14px">📅 預約叫車</div>'
+    + '<label style="font-weight:700;font-size:14px">上車地址</label>'
+    + '<div style="font-size:12.5px;margin:2px 0 6px;opacity:.9">'+loc+'</div>'
+    + '<input id="rAddr" type="text" placeholder="'+ph+'" style="width:100%;padding:13px;border:none;border-radius:11px;font-size:16px;margin:0 0 16px;color:#1a1a1a;font-weight:600">'
+    + '<label style="font-weight:700;font-size:14px">預約時間（限 10 分鐘後 ～ 3 天）</label>'
+    + '<input id="rTime" type="datetime-local" min="'+_fmt(minD)+'" max="'+_fmt(maxD)+'" value="'+_fmt(def)+'" style="width:100%;padding:13px;border:none;border-radius:11px;font-size:16px;margin:7px 0 16px;color:#1a1a1a;font-weight:700">'
+    + '<label style="font-weight:700;font-size:14px">小費（選填，可提高接單意願）</label>'
+    + '<div id="tipChips" style="display:flex;gap:8px;margin:8px 0"></div>'
+    + '<input id="rTip" type="number" min="0" step="10" value="0" inputmode="numeric" style="width:100%;padding:13px;border:none;border-radius:11px;font-size:16px;margin:4px 0 14px;color:#1a1a1a;text-align:center;font-weight:700">'
+    + '<div style="font-size:13px;line-height:1.7;background:rgba(255,255,255,.2);border-radius:11px;padding:11px 13px;margin-bottom:16px">💡 車輛安排以當時為主；如需叫車成功率高一點，可使用小費叫車，提高司機預約意願。</div>'
+    + '<button class="rebtn" style="width:100%" onclick="submitReserve()">✅ 確認預約</button>'
+    + '</div>'
+  );
+  document.getElementById('tipChips').innerHTML = [0,20,50,100].map(v=>'<button onclick="setTip('+v+')" style="flex:1;padding:10px 0;border:none;border-radius:10px;background:#fff;color:var(--green);font-weight:800;font-size:15px">'+(v===0?'不加':'$'+v)+'</button>').join('');
+}
+async function submitReserve(){
+  const t=(document.getElementById('rTime')||{}).value;
+  const tip=parseInt(((document.getElementById('rTip')||{}).value)||'0',10)||0;
+  const addrTyped=(((document.getElementById('rAddr')||{}).value)||'').trim();
+  if(!t){ alert('請選預約時間 📅'); return; }
+  if(!addrTyped && rLat==null){ alert('請輸入上車地址，或開啟定位 📍'); return; }
+  show('<div class="spin"></div><div id="msg">建立預約中…</div>');
+  const body = addrTyped ? {uid,addr:addrTyped,reserve_at:t,tip} : {uid,lat:rLat,lng:rLng,reserve_at:t,tip};
+  try{
+    const r=await fetch('/api/line/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok && d.ok){
+      show('<div class="pin">✅</div><div id="msg">預約成功！<br>系統會在預約時間前<br>自動為您安排車輛 🚕<br>請回 LINE 查看 😊</div>'); goBack();
+    } else if(d.needVerify){
+      show('<div class="pin">📱</div><div id="msg">預約前要先驗證手機<br>請回 LINE 聊天室完成驗證 😊</div>'); goBack();
+    } else {
+      show('<div class="pin">⚠️</div><div id="msg">'+(d.error||'預約失敗，請再試一次')+'<br><button class="rebtn" style="margin-top:16px" onclick="showReserveForm()">返回</button></div>');
+    }
+  }catch(e){ show('<div class="pin">⚠️</div><div id="msg">連線失敗，請回 LINE 再試一次</div>'); }
+}
+start();
+</script>
+</body>
+</html>

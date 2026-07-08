@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-font-smoothing:antialiased; }
+  body{ font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
+  .stage{ width:820px; padding:40px; background:linear-gradient(135deg,#eef3fb,#dde7f5); }
+  .card{ width:740px; margin:0 auto; background:#fff; border-radius:24px; overflow:hidden;
+         box-shadow:0 24px 60px rgba(20,40,80,.18); }
+  /* header */
+  .head{ background:linear-gradient(135deg,#13355e,#1c4f8a); color:#fff; padding:30px 38px 26px; position:relative; }
+  .head .brand{ font-size:16px; letter-spacing:3px; opacity:.85; font-weight:700; }
+  .head h1{ font-size:33px; font-weight:900; margin-top:6px; letter-spacing:1px; }
+  .head .pill{ position:absolute; top:30px; right:34px; background:rgba(255,255,255,.16);
+        border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:6px 15px; font-size:14px; font-weight:700; }
+  /* price */
+  .price{ text-align:center; padding:30px 20px 20px; border-bottom:1px dashed #dde4ee; }
+  .price .amt{ font-size:62px; font-weight:900; color:#13355e; line-height:1; }
+  .price .amt small{ font-size:26px; font-weight:800; }
+  .price .amt .mo{ font-size:24px; color:#6b7e96; font-weight:800; }
+  .price .note{ font-size:16px; color:#5a708a; margin-top:10px; font-weight:700; }
+  /* items */
+  .items{ padding:24px 40px 8px; }
+  .items .lead{ font-size:17px; font-weight:900; color:#13355e; margin-bottom:14px; }
+  .row{ display:flex; align-items:center; gap:13px; padding:11px 0; border-bottom:1px solid #f0f3f8; }
+  .row:last-child{ border-bottom:none; }
+  .row .ck{ width:26px; height:26px; border-radius:50%; background:#10a05a; color:#fff; flex:0 0 auto;
+        display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; }
+  .row .ic{ font-size:24px; width:30px; text-align:center; flex:0 0 auto; }
+  .row .tx{ font-size:19px; color:#22364f; font-weight:700; }
+  .row .tx small{ display:block; font-size:13.5px; color:#7388a0; font-weight:600; margin-top:1px; }
+  /* value */
+  .value{ margin:18px 40px 34px; background:linear-gradient(135deg,#eafaf1,#e3f5ec);
+        border:1.5px solid #abe3c6; border-radius:16px; padding:20px 22px; }
+  .value .t{ font-size:18px; font-weight:900; color:#0a7a43; margin-bottom:8px; }
+  .value .d{ font-size:17px; color:#1f5a3c; line-height:1.6; font-weight:600; }
+  .value .d b{ color:#0a7a43; }
+  .addon{ margin:0 40px 26px; background:#fff7ed; border:1.5px solid #fed7aa;
+        border-radius:16px; padding:18px 22px; }
+  .addon .t{ font-size:18px; font-weight:900; color:#9a3412; margin-bottom:8px; }
+  .addon .d{ font-size:15.5px; color:#7c2d12; line-height:1.65; font-weight:700; }
+  .addon .d b{ color:#c2410c; }
+  .foot{ text-align:center; padding:0 40px 30px; font-size:14px; color:#8295ad; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card">
+    <div class="head">
+      <div class="brand">AI 智慧派車系統</div>
+      <h1>系統維護費</h1>
+      <div class="pill">一價全包</div>
+    </div>
+
+    <div class="price">
+      <div class="amt"><small>NT$ </small>4,500 <span class="mo">/ 月</span></div>
+      <div class="note">無隱藏費用 ‧ 24 小時運作 ‧ 隨時支援</div>
+    </div>
+
+    <div class="items">
+      <div class="lead">本月費完整涵蓋：</div>
+      <div class="row"><div class="ck">✓</div><div class="ic">🖥</div><div class="tx">伺服器 24 小時運作<small>機器不關機，隨時都能派車</small></div></div>
+      <div class="row"><div class="ck">✓</div><div class="ic">🔧</div><div class="tx">系統維護 ＋ 即時監控<small>有狀況即時處理，不中斷營運</small></div></div>
+      <div class="row"><div class="ck">✓</div><div class="ic">🔄</div><div class="tx">持續更新、功能優化<small>系統越用越聰明、越準</small></div></div>
+      <div class="row"><div class="ck">✓</div><div class="ic">🎧</div><div class="tx">客服支援<small>有問題隨時找得到人</small></div></div>
+      <div class="row"><div class="ck">✓</div><div class="ic">🤖</div><div class="tx">AI 運作成本<small>AI 接聽、辨識、派車的運算</small></div></div>
+      <div class="row"><div class="ck">✓</div><div class="ic">💾</div><div class="tx">資料備份<small>派車紀錄不遺失</small></div></div>
+      <div class="row"><div class="ck">✓</div><div class="ic">📞</div><div class="tx">電話／無線電介接維護<small>進線、上機通通顧好</small></div></div>
+    </div>
+
+    <div class="value">
+      <div class="t">💡 划算嗎？</div>
+      <div class="d">一個月只要<b>少漏幾通電話</b>、<b>多撿幾趟客</b>，這筆就賺回來了。<br>而且比傳統派車系統，多了 <b>AI 自動接聽＋派車</b>，24 小時不漏單。</div>
+    </div>
+
+    <div class="addon">
+      <div class="t">🚀 加值功能研發進度</div>
+      <div class="d">
+        <b>無線電轉手機音訊播出已成功</b>，可作為新司機免裝機過渡方案。<br>
+        目前尚未製作 Android 原生 App，手機端暫無法保證背景播放。<br>
+        <b>無線電轉文字仍在調整中</b>，建議達 80% 可用率後，再逐步導入 AI 派車輔助。
+      </div>
+    </div>
+
+    <div class="foot">AI 智慧派車系統 ‧ 系統維護費方案</div>
+  </div>
+</div>
+</body>
+</html>

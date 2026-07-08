@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>老闆指揮中心 · 539</title>
+<link rel="manifest" href="/money/manifest.json">
+<meta name="theme-color" content="#0f172a">
+<style>
+  :root{ --bg:#0f172a; --card:#1e293b; --card2:#334155; --ink:#f1f5f9; --sub:#94a3b8; --green:#22c55e; --red:#ef4444; --line:#475569; --blue:#3b82f6; }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body{ background:var(--bg); color:var(--ink); font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; }
+  #dash{ padding:16px; max-width:720px; margin:0 auto; padding-bottom:50px; }
+  header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  h1{ font-size:20px; font-weight:800; }
+  .muted{ color:var(--sub); font-size:13px; }
+  .row{ display:flex; gap:10px; align-items:center; }
+  .btn{ background:var(--card2); color:var(--ink); border:0; border-radius:10px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; }
+  .btn:active{ opacity:.7; }
+  .btn.save{ background:var(--blue); }
+  .tabs{ display:flex; gap:8px; margin-bottom:14px; }
+  .tab{ flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px; text-align:center; font-size:14px; font-weight:700; color:var(--sub); cursor:pointer; }
+  .tab.on{ background:var(--blue); color:#fff; border-color:var(--blue); }
+  .hero{ background:linear-gradient(135deg,#1e293b,#0b1220); border:1px solid var(--line); border-radius:18px; padding:22px; margin-bottom:6px; }
+  .hero .label{ color:var(--sub); font-size:14px; }
+  .hero .net{ font-size:44px; font-weight:900; margin:6px 0; letter-spacing:-1px; }
+  .hero .eq{ display:flex; gap:14px; flex-wrap:wrap; color:var(--sub); font-size:14px; }
+  .hero .eq b{ color:var(--ink); }
+  .note{ margin:8px 2px 14px; font-size:12px; color:var(--sub); }
+  .cards{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .card .n{ font-size:20px; font-weight:800; }
+  .card .l{ color:var(--sub); font-size:12px; margin-top:4px; }
+  .panel{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .panel h2{ font-size:15px; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  td,th{ padding:8px 4px; border-bottom:1px solid var(--line); }
+  th{ color:var(--sub); font-weight:600; font-size:12px; text-align:left; }
+  td.r,th.r{ text-align:right; }
+  .bar{ height:14px; background:var(--card2); border-radius:8px; overflow:hidden; margin:8px 0; }
+  .bar > i{ display:block; height:100%; background:var(--green); transition:width .3s; }
+  .bar.over > i{ background:var(--red); }
+  input{ background:var(--card2); border:1px solid var(--line); border-radius:8px; color:var(--ink); padding:8px; width:96px; font-size:14px; }
+  .green{ color:var(--green); } .red{ color:var(--red); }
+  .tag{ font-size:11px; background:var(--card2); color:var(--sub); padding:2px 8px; border-radius:100px; }
+  .empty{ color:var(--sub); text-align:center; padding:18px; }
+  .dbt{ display:flex; justify-content:space-between; align-items:center; padding:9px 11px; border-radius:9px; cursor:pointer; font-size:13px; font-weight:700; color:var(--sub); margin-bottom:2px; }
+  .dbt.on{ background:var(--blue); color:#fff; }
+  .dbt span{ font-size:11px; opacity:.85; background:rgba(0,0,0,.25); padding:1px 7px; border-radius:100px; }
+  .dbwrap{ overflow:auto; max-height:62vh; border-radius:10px; }
+  .dbtable{ font-size:12px; white-space:nowrap; }
+  .dbtable th{ position:sticky; top:0; background:var(--card2); z-index:1; }
+  .dbtable td{ font-family:ui-monospace,monospace; }
+  #loginOverlay{ position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:24px; z-index:100; }
+  .loginBox{ width:100%; max-width:340px; text-align:center; }
+  .loginLogo{ font-size:30px; font-weight:900; margin-bottom:4px; }
+  .loginSub{ color:var(--sub); font-size:14px; margin-bottom:24px; }
+  .loginCard{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; text-align:left; }
+  .loginCard label{ font-size:12px; color:var(--sub); font-weight:700; display:block; margin:0 0 6px 2px; }
+  .loginCard input{ width:100%; margin-bottom:14px; padding:12px; font-size:15px; }
+  .loginCard button{ width:100%; background:var(--green); color:#06231a; border:0; border-radius:10px; padding:13px; font-size:15px; font-weight:800; cursor:pointer; }
+  .lgErr{ color:var(--red); font-size:13px; min-height:18px; margin-bottom:8px; font-weight:600; }
+</style>
+</head>
+<body>
+<div id="loginOverlay">
+  <div class="loginBox">
+    <div class="loginLogo">🎛️ 老闆指揮中心</div>
+    <div class="loginSub">老闆專用 · 請登入</div>
+    <div class="loginCard">
+      <div class="lgErr" id="lgErr"></div>
+      <label>帳號 / 車牌</label>
+      <input id="lgPlate" autocomplete="username" placeholder="例:admin">
+      <label>密碼</label>
+      <input id="lgPass" type="password" autocomplete="current-password" placeholder="密碼" onkeydown="if(event.key==='Enter')doLogin()">
+      <button onclick="doLogin()">登入</button>
+    </div>
+  </div>
+</div>
+<div id="dash">
+<header>
+  <div><h1>🎛️ 指揮中心</h1><div class="muted" id="month">載入中…</div></div>
+  <div class="row"><button class="btn" onclick="logout()">登出</button></div>
+</header>
+<div class="tabs">
+  <div class="tab on" data-sec="Money">💰 損益</div>
+  <div class="tab" data-sec="Db">🗄️ 資料庫</div>
+  <div class="tab" data-sec="Qa">🎯 訓練 AI</div>
+</div>
+
+<div id="secMoney">
+<div class="hero">
+  <div class="label">本月淨利</div>
+  <div class="net" id="net">—</div>
+  <div class="eq">收入 <b id="rev" class="green">—</b> − 成本 <b id="cost" class="red">—</b></div>
+</div>
+<div class="note">收入 = 🧮 算力(AI 派車對南昌計費)　成本 = 付給 OpenAI / Google / LINE</div>
+<div class="panel">
+  <h2>🧮 為什麼賺錢 · 收入明細（算力＝AI 派車對南昌計費）</h2>
+  <div class="cards" style="margin-bottom:8px">
+    <div class="card"><div class="n green" id="revAmount">—</div><div class="l">本月收入</div></div>
+    <div class="card"><div class="n" id="revCalls">—</div><div class="l">計費通話</div></div>
+    <div class="card"><div class="n" id="revSeconds">—</div><div class="l">計費秒數</div></div>
+  </div>
+  <table><tbody>
+    <tr><td>計費方式</td><td class="r" id="revRate">—</td></tr>
+    <tr><td>總通話 / 其中計費</td><td class="r" id="revCallsDetail">—</td></tr>
+    <tr><td>平均每通秒數</td><td class="r" id="revAvg">—</td></tr>
+    <tr><td>本月預估上看</td><td class="r" id="revProjected">—</td></tr>
+  </tbody></table>
+  <div class="muted" style="margin-top:8px">＊AI 每接一通電話、依「計費秒數 × 單價」累積成收入。通話越多、秒數越長 → 收入越高。</div>
+</div>
+<div class="panel">
+  <h2>📞 通話明細（每通：電話 / 地址 / 哪台車接的）</h2>
+  <div style="overflow:auto;max-height:52vh">
+    <table class="dbtable"><thead><tr><th>時間</th><th>電話</th><th>地址</th><th>車</th><th class="r">秒</th><th class="r">$</th></tr></thead><tbody id="revCallRows"></tbody></table>
+  </div>
+  <div class="muted" style="margin-top:8px">＊顯示最近的通話（最多 80 通）。</div>
+</div>
+<div class="cards">
+  <div class="card"><div class="n red" id="cOpenai">—</div><div class="l">🤖 OpenAI</div></div>
+  <div class="card"><div class="n red" id="cGoogle">—</div><div class="l">🗺️ Google</div></div>
+  <div class="card"><div class="n red" id="cLine">—</div><div class="l">💬 LINE 超量</div></div>
+</div>
+<div class="panel">
+  <h2>💬 LINE 免費額度（每月重算）</h2>
+  <div class="muted" id="lineState">—</div>
+  <div class="bar" id="lineBarWrap"><i id="lineBar" style="width:0%"></i></div>
+  <div class="row" style="margin-top:10px; flex-wrap:wrap">
+    <label class="muted">免費/月 <input id="lineFree" type="number" min="0"></label>
+    <label class="muted">超量單價 NT$ <input id="linePrice" type="number" min="0" step="0.01"></label>
+    <button class="btn save" onclick="saveLine()">儲存</button>
+  </div>
+</div>
+<div class="panel">
+  <h2>🤖 OpenAI 明細（付給 OpenAI）</h2>
+  <table><thead><tr><th>項目</th><th class="r">次數</th><th class="r">US$</th></tr></thead><tbody id="openaiRows"></tbody></table>
+</div>
+<div class="panel">
+  <h2>🗺️ Google 明細（用多少算多少）</h2>
+  <table><thead><tr><th>項目</th><th class="r">本月次數</th><th class="r">US$</th></tr></thead><tbody id="googleRows"></tbody></table>
+  <div class="muted" style="margin-top:8px">＊保守抓滿;Google 實際有免費額度,真實帳單以 Google Cloud 為準(通常更低或 $0)。</div>
+</div>
+</div>
+
+<div id="secDb" style="display:none">
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <h1 style="font-size:18px">🗄️ 資料庫</h1>
+    <button class="btn" onclick="loadDbTables()">🔄 重新整理</button>
+  </div>
+  <div style="display:flex;gap:12px;align-items:flex-start">
+    <div class="panel" style="width:130px;flex-shrink:0;padding:10px"><div id="dbTables"></div></div>
+    <div class="panel" style="flex:1;min-width:0">
+      <h2 id="dbTitle" style="font-size:14px">選擇左側資料表</h2>
+      <div id="dbContent"><div class="empty">點左邊任一資料表檢視</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="secQa" style="display:none">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <h1 style="font-size:18px">🎯 訓練 AI <span class="tag">越用越準</span></h1>
+    <div class="row"><button class="btn" onclick="loadQa()">🔄</button><button class="btn" style="background:var(--red);color:#fff" onclick="qaClearAll()">🗑️ 全清</button></div>
+  </div>
+  <div class="muted" style="margin-bottom:10px">旁聽 AI 抽地址不準的單 → 聽錄音、填正確地址、教 AI（事後校正、不動原單）。</div>
+  <div id="qaList"><div class="muted">載入中…</div></div>
+</div>
+
+</div>
+<script>
+function $(i){ return document.getElementById(i); }
+function nt(v){ return 'NT$'+Math.round(Number(v)||0).toLocaleString('zh-TW'); }
+function nt2(v){ return 'NT$'+(Number(v)||0).toFixed(2); }
+var curSec='Money';
+function showSec(name){
+  curSec=name;
+  ['Money','Db','Qa'].forEach(function(s){ var el=$('sec'+s); if(el) el.style.display=(s===name)?'':'none'; });
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('on', t.getAttribute('data-sec')===name); });
+  if(name==='Money') load(); else if(name==='Db') loadDbTables(); else if(name==='Qa') loadQa();
+}
+function showLogin(on,msg){ $('loginOverlay').style.display=on?'flex':'none'; if(on&&msg!==undefined) $('lgErr').textContent=msg||''; }
+async function doLogin(){
+  const plate=$('lgPlate').value.trim(), pass=$('lgPass').value;
+  if(!plate||!pass){ $('lgErr').textContent='請輸入帳號和密碼'; return; }
+  try{
+    const r=await fetch('/api/auth/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plate:plate,password:pass})});
+    const j=await r.json();
+    if(j.ok){ $('lgPass').value=''; $('lgErr').textContent=''; load(); }
+    else{ $('lgErr').textContent=j.error||'帳號或密碼錯誤'; }
+  }catch(e){ $('lgErr').textContent='登入失敗,請重試'; }
+}
+async function load(){
+  let r;
+  try{ r=await fetch('/api/admin/money'); }catch(e){ return; }
+  if(!r.ok){
+    let msg='';
+    if(r.status===403){ try{ msg=(await r.json()).error||'此帳號無權檢視'; }catch(e){ msg='此帳號無權檢視(僅限老闆)'; } }
+    showLogin(true,msg); return;
+  }
+  showLogin(false);
+  let d; try{ d=await r.json(); }catch(e){ return; }
+  $('month').textContent=d.month+' · 1 USD≈'+d.twd_rate+' TWD';
+  const net=d.net_twd, netEl=$('net');
+  netEl.textContent=nt(net); netEl.className='net '+(net>=0?'green':'red');
+  $('rev').textContent=nt(d.revenue_twd); $('cost').textContent=nt2(d.cost_twd);
+  var rd=d.revenue_detail||{}, rr=d.revenue_rate||{};
+  if($('revAmount')) $('revAmount').textContent=nt(d.revenue_twd);
+  if($('revCalls')) $('revCalls').textContent=(rd.billable_calls||0).toLocaleString('zh-TW');
+  if($('revSeconds')) $('revSeconds').textContent=(rd.billable_seconds||0).toLocaleString('zh-TW');
+  if($('revRate')) $('revRate').textContent=(rr.unit_seconds||10)+' 秒 = NT$'+(rr.unit_price||1);
+  if($('revCallsDetail')) $('revCallsDetail').textContent=(rd.total_calls||0)+' 通 / 計費 '+(rd.billable_calls||0)+' 通';
+  if($('revAvg')) $('revAvg').textContent=(rd.avg_seconds||0)+' 秒';
+  if($('revProjected')) $('revProjected').textContent=nt(rd.projected_amount||0);
+  var calls=d.revenue_calls||[];
+  if($('revCallRows')) $('revCallRows').innerHTML = calls.length ? calls.map(function(c){
+    var t=String(c.started_at||'').slice(5,16).replace('T',' ');
+    var car=c.driver_plate||c.driver_name; if(!car){ var _st={broadcasting:'廣播中',needs_human_review:'待班長',pending_leader:'待班長',completed:'已完成',cancelled:'已取消',overflow:'溢單池'}; car=c.order_id?('('+(_st[c.order_status]||c.order_status||'處理中')+')'):'未成單'; }
+    var addr=c.pickup_normalized||'—', ph=c.caller_number||'—';
+    return '<tr><td>'+t+'</td><td>'+ph+'</td><td>'+addr+'</td><td>'+car+'</td><td class="r">'+(c.duration_seconds||0)+'</td><td class="r">'+(c.amount||0)+'</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">本月無通話</td></tr>';
+  $('cOpenai').textContent=nt2(d.cost.openai_twd); $('cGoogle').textContent=nt2(d.cost.google_twd); $('cLine').textContent=nt2(d.cost.line_twd);
+  const q=d.line_quota||{}, pct=q.free>0?Math.min(100,Math.round(q.used/q.free*100)):0, over=q.over>0;
+  $('lineState').innerHTML = over
+    ? '本月已用 <b>'+q.used+'</b> / 免費 '+q.free+' → <span class="red">超量 '+q.over+' 則 × NT$'+q.unit_price_twd+' = '+nt2(q.over_twd)+'</span>'
+    : '本月已用 <b>'+q.used+'</b> / 免費 '+q.free+' → <span class="green">還剩 '+q.remaining+' 則</span>';
+  $('lineBarWrap').className='bar'+(over?' over':''); $('lineBar').style.width=pct+'%';
+  if(document.activeElement.id!=='lineFree') $('lineFree').value=q.free;
+  if(document.activeElement.id!=='linePrice') $('linePrice').value=q.unit_price_twd;
+  const by=d.cost.openai_by||{}, onames={stt:'👂 STT 聽',llm:'🧠 LLM 抽單',tts:'🔊 TTS 講'};
+  let oh=''; ['stt','llm','tts'].forEach(k=>{ const x=by[k]||{}; oh+='<tr><td>'+onames[k]+'</td><td class="r">'+(x.calls||0)+'</td><td class="r">$'+Number(x.usd||0).toFixed(4)+'</td></tr>'; });
+  oh+='<tr><td><b>合計</b></td><td class="r"></td><td class="r"><b>$'+Number(d.cost.openai_usd||0).toFixed(4)+'</b></td></tr>';
+  $('openaiRows').innerHTML=oh;
+  let gh=''; (d.cost.google_detail||[]).forEach(it=>{ gh+='<tr><td>'+it.name+'</td><td class="r">'+it.count+'</td><td class="r">$'+Number(it.usd||0).toFixed(4)+'</td></tr>'; });
+  gh+='<tr><td><b>合計</b></td><td class="r"></td><td class="r"><b>$'+Number(d.cost.google_usd||0).toFixed(4)+'</b></td></tr>';
+  $('googleRows').innerHTML=gh;
+}
+async function saveLine(){
+  await fetch('/api/admin/money/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({line_free_quota:$('lineFree').value,line_unit_price:$('linePrice').value})});
+  load();
+}
+async function logout(){ try{ await fetch('/api/auth/logout',{method:'POST'}); }catch(e){} showLogin(true,''); }
+
+/* 🗄️ 資料庫瀏覽 */
+const TABLE_LABELS={ calls:'通話紀錄', dispatch_orders:'派車訂單', drivers:'司機', reservations:'預約', settings:'系統設定', signups:'報名紀錄', trips:'趟次記帳', elder_trips:'敬老趟', elder_filing:'敬老月結', dispatch_fee_log:'派遣費流水', api_usage:'Google用量', api_cost_log:'OpenAI成本', extraction_corrections:'AI校正範例', call_recordings:'錄音' };
+const tLabel=n=>TABLE_LABELS[n]||n;
+function fmtCell(v){ if(v===null||v===undefined) return '<span style="color:var(--sub)">（無）</span>'; v=String(v); return v.length>64?v.slice(0,64)+'…':(v===''?'<span style="color:var(--sub)">—</span>':v); }
+let dbCur='', dbCols=[], dbRows=[], dbTotal=0; const DB_PAGE=200;
+async function loadDbTables(){
+  try{
+    const d=await (await fetch('/api/admin/db/tables')).json();
+    $('dbTables').innerHTML=d.tables.map(t=>`<div class="dbt ${t.name===dbCur?'on':''}" data-name="${t.name}" onclick="loadDbTable('${t.name}')">${tLabel(t.name)}<span>${t.count}</span></div>`).join('');
+    if(d.tables.length){ loadDbTable(dbCur && d.tables.some(t=>t.name===dbCur) ? dbCur : d.tables[0].name); }
+  }catch(e){ console.error(e); }
+}
+async function loadDbTable(name){ dbCur=name; dbCols=[]; dbRows=[]; dbTotal=0; $('dbTables').querySelectorAll('.dbt').forEach(e=>e.classList.toggle('on', e.dataset.name===name)); await loadDbPage(true); }
+async function loadDbPage(reset){
+  const d=await (await fetch(`/api/admin/db/table/${encodeURIComponent(dbCur)}?limit=${DB_PAGE}&offset=${reset?0:dbRows.length}`)).json();
+  if(d.error){ $('dbContent').innerHTML='<div class="empty">'+d.error+'</div>'; $('dbTitle').textContent=tLabel(dbCur); return; }
+  dbCols=d.columns; dbTotal=d.total; dbRows=reset?d.rows:dbRows.concat(d.rows); renderDbTable();
+}
+function renderDbTable(){
+  const shown=dbRows.length;
+  $('dbTitle').textContent=`${tLabel(dbCur)} · 共 ${dbTotal} 筆，已顯示 ${shown}`;
+  const head=dbCols.map(c=>`<th>${c}</th>`).join('');
+  const body=dbRows.length?dbRows.map(r=>`<tr>${dbCols.map(c=>`<td>${fmtCell(r[c])}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${dbCols.length||1}" class="empty">（空）</td></tr>`;
+  const more=shown<dbTotal?`<div style="text-align:center;padding:14px"><button class="btn" onclick="loadDbPage(false)">載入更多（剩 ${dbTotal-shown}）</button></div>`:(dbTotal>0?'<div class="empty" style="font-size:12px">已全部顯示</div>':'');
+  $('dbContent').innerHTML=`<div class="dbwrap"><table class="dbtable"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${more}`;
+}
+
+/* 🎯 訓練 AI（辨識校正）*/
+async function qaClearAll(){ if(!confirm('確定清空所有待校正單?(垃圾/測試單一次清掉,不可復原)')) return; try{ const r=await (await fetch('/api/admin/qa-clear-all',{method:'POST'})).json(); alert('已清掉 '+(r.cleared||0)+' 筆'); }catch(e){ alert('清除失敗:'+e); } loadQa(); }
+async function loadQa(){
+  const box=$('qaList');
+  try{
+    const r=await fetch('/api/admin/qa-review'); const j=await r.json(); const items=(j&&j.items)||[];
+    if(!items.length){ box.innerHTML='<div class="panel"><div class="muted">🎉 目前沒有待校正的單。</div></div>'; return; }
+    box.innerHTML=items.map(o=>{
+      const conf=(o.ai_confidence==null)?'—':(o.ai_confidence+'%');
+      const why=o.flagged_inaccurate?'🚩 班長標記':'🤖 信心低';
+      const tr=(o.ai_transcript||'').replace(/[<>]/g,'');
+      const guess=(o.pickup_normalized||'—').replace(/[<>]/g,'');
+      const audio=o.call_id?`<audio controls preload="none" src="/api/admin/qa-audio/${o.call_id}" style="width:100%;margin:8px 0"></audio>`:'<div class="muted" style="margin:6px 0">（這通沒有錄音）</div>';
+      return `<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">📞 ${o.caller_number||'—'}</h2><span class="tag">${why}　信心 ${conf}</span></div><div class="muted" style="margin-bottom:4px">AI 聽到的逐字稿：</div><div style="background:var(--card2);border-radius:10px;padding:10px;font-size:14px;line-height:1.6;margin-bottom:4px">${tr||'（無）'}</div>${audio}<div style="font-size:13px;margin:6px 0">AI 當時抽到：<b>${guess}</b></div><div class="row" style="gap:8px"><input id="qc-${o.id}" placeholder="輸入正確的上車地址" style="flex:1;width:auto"><button class="btn" style="background:var(--green);color:#06231a;flex:0 0 auto" onclick="submitQa('${o.id}')">✅ 教 AI</button></div><div style="text-align:right;margin-top:7px"><span onclick="qaDelete('${o.id}')" style="font-size:12px;color:var(--red);cursor:pointer">🗑️ 刪掉（垃圾/測試單）</span></div></div>`;
+    }).join('');
+  }catch(e){ box.innerHTML='<div class="muted">載入失敗：'+e+'</div>'; }
+}
+async function submitQa(oid){ const inp=$('qc-'+oid); const addr=inp?inp.value.trim():''; if(!addr){ alert('請先輸入正確地址'); return; } const r=await fetch('/api/admin/qa-correct',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:oid,correct_address:addr})}); const j=await r.json().catch(()=>({})); if(j&&j.ok){ alert('✅ 已教給 AI！下次同樣講法會優先抽這個地址。'); loadQa(); } else alert('儲存失敗'); }
+async function qaDelete(oid){ if(!confirm('確定刪掉這筆?(連錄音索引一起刪、無法復原)')) return; const r=await fetch('/api/admin/qa-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:oid})}); const j=await r.json().catch(()=>({})); if(j&&j.ok){ loadQa(); } else alert('刪除失敗'); }
+
+document.querySelectorAll('.tab').forEach(function(t){ t.onclick=function(){ showSec(t.getAttribute('data-sec')); }; });
+load(); setInterval(function(){ if(curSec==='Money') load(); }, 30000);
+</script>
+</body>
+</html>

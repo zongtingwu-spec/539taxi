@@ -1,0 +1,25 @@
+# Copy to /etc/litestream.yml on the active writer.
+# This is one-way replication. Do not run PC->Mac and Mac->PC at the same time.
+
+logging:
+  level: info
+  type: text
+  stderr: false
+
+snapshot:
+  interval: 1h
+  retention: 168h
+
+validation:
+  interval: 6h
+
+dbs:
+  - path: /opt/539taxi/data/taxi.db
+    replica:
+      type: sftp
+      host: SERVER_TAILSCALE_IP:22
+      user: deploy-user
+      key-path: /opt/539taxi/.ssh/litestream_to_mac_ed25519
+      path: /Users/deploy-user/539taxi-replica/taxi.db
+      sync-interval: 5s
+      concurrent-writes: false

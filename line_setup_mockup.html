@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-font-smoothing:antialiased; }
+  body{ font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
+  .canvas{ width:1180px; padding:30px 32px 34px; background:linear-gradient(135deg,#f3f6fb,#e7edf6); }
+  .head{ text-align:center; margin-bottom:20px; }
+  .head h1{ font-size:30px; color:#13314f; letter-spacing:1px; }
+  .head p{ font-size:17px; color:#5a708a; margin-top:7px; }
+  .head .tag{ display:inline-block; margin-top:10px; background:#06C755; color:#fff; font-size:15px;
+             font-weight:700; padding:5px 16px; border-radius:20px; }
+  .row{ display:flex; gap:30px; justify-content:center; }
+  .col{ width:330px; }
+  .phone{ width:330px; height:602px; background:#1c1f24; border-radius:38px; padding:11px;
+          box-shadow:0 16px 40px rgba(20,40,70,.22); }
+  .screen{ width:100%; height:100%; background:#eef2f7; border-radius:28px; overflow:hidden;
+           display:flex; flex-direction:column; position:relative; }
+  .lhead{ background:#06C755; color:#fff; display:flex; align-items:center; gap:9px;
+          padding:13px 14px; font-size:20px; font-weight:700; flex:0 0 auto; }
+  .lhead .bk{ font-size:23px; opacity:.95; }
+  .lhead .dots{ margin-left:auto; font-size:20px; letter-spacing:2px; opacity:.9; }
+
+  /* frame 1: add friend */
+  .addwrap{ flex:1; display:flex; flex-direction:column; align-items:center; padding:26px 20px; }
+  .bigava{ width:96px; height:96px; border-radius:28px; background:#06C755; color:#fff;
+           display:flex; align-items:center; justify-content:center; font-size:50px;
+           box-shadow:0 6px 16px rgba(6,199,85,.35); }
+  .accname{ font-size:27px; font-weight:900; color:#10243a; margin-top:14px; }
+  .accid{ font-size:16px; color:#7388a0; margin-top:4px; }
+  .joinbtn{ margin-top:16px; background:#06C755; color:#fff; font-size:22px; font-weight:800;
+            padding:11px 46px; border-radius:14px; box-shadow:0 4px 12px rgba(6,199,85,.3); }
+  .qrbox{ margin-top:20px; background:#fff; padding:12px; border-radius:16px;
+          box-shadow:0 2px 8px rgba(0,0,0,.1); }
+  .qrhint{ font-size:16px; color:#5a708a; font-weight:700; margin-top:11px; }
+
+  /* chat + form (frame 2) */
+  .chat{ padding:16px 14px; display:flex; flex-direction:column; gap:13px; }
+  .botline{ display:flex; gap:9px; align-items:flex-end; }
+  .ava{ width:40px; height:40px; border-radius:50%; background:#fff; flex:0 0 auto;
+        display:flex; align-items:center; justify-content:center; font-size:21px; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  .bbl{ background:#fff; border-radius:6px 18px 18px 18px; padding:12px 15px; font-size:18px;
+        line-height:1.5; color:#1a2230; max-width:230px; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .formcard{ background:#fff; border-radius:18px; padding:18px 16px 16px; margin:4px 2px;
+             box-shadow:0 2px 8px rgba(0,0,0,.1); }
+  .formcard .ft{ font-size:16px; color:#7388a0; font-weight:700; margin-bottom:12px; text-align:center; }
+  .frow{ display:flex; align-items:center; border:2px solid #e3e9f1; border-radius:12px;
+         padding:13px 14px; margin-bottom:11px; }
+  .frow .fl{ font-size:18px; color:#5a708a; font-weight:700; width:64px; flex:0 0 auto; }
+  .frow .fv{ font-size:21px; color:#10243a; font-weight:800; letter-spacing:1px; }
+  .frow .cur{ width:2px; height:24px; background:#06C755; margin-left:3px; }
+  .fbtn{ background:#06C755; color:#fff; text-align:center; font-size:21px; font-weight:800;
+         padding:13px; border-radius:14px; margin-top:4px; }
+
+  /* frame 3: done + big button */
+  .bigwrap{ flex:1 1 auto; display:flex; flex-direction:column; padding:4px 16px 16px; }
+  .bigbtn{ flex:1 1 auto; background:linear-gradient(160deg,#10b86a,#079a55); border-radius:26px; color:#fff;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+        box-shadow:0 10px 22px rgba(7,154,85,.38); }
+  .bigbtn .bic{ font-size:66px; line-height:1; }
+  .bigbtn .btx{ font-size:31px; font-weight:900; letter-spacing:2px; }
+  .bigbtn .bsub{ font-size:16px; opacity:.92; }
+
+  .cap{ margin-top:15px; }
+  .cap .n{ display:inline-block; background:#13314f; color:#fff; width:30px; height:30px; border-radius:50%;
+           font-size:18px; font-weight:800; line-height:30px; text-align:center; }
+  .cap .t{ font-size:20px; font-weight:800; color:#13314f; margin-top:9px; }
+  .cap .d{ font-size:15.5px; color:#5a708a; margin-top:4px; line-height:1.5; }
+  .foot{ text-align:center; margin-top:22px; font-size:15.5px; color:#7388a0; }
+  .foot b{ color:#06934a; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="head">
+    <h1>南昌 LINE 叫車 ‧ 設定流程（一次就好）</h1>
+    <p>家人或車行幫長輩設定一次 ‧ 長輩全程不用打字 ‧ 之後永遠一顆鈕</p>
+    <div class="tag">3 步 ‧ 約 2 分鐘</div>
+  </div>
+
+  <div class="row">
+
+    <!-- Step 1: scan QR / add friend -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="lhead"><span class="bk">‹</span><span>加入好友</span><span class="dots">⋮</span></div>
+        <div class="addwrap">
+          <div class="bigava">🚕</div>
+          <div class="accname">南昌計程車</div>
+          <div class="accid">花蓮 ‧ 24 小時叫車</div>
+          <div class="joinbtn">＋ 加入</div>
+          <div class="qrbox">
+            <svg width="150" height="150" viewBox="0 0 168 168">
+              <rect width="168" height="168" fill="#fff"/>
+              <defs><pattern id="ck" width="16" height="16" patternUnits="userSpaceOnUse">
+                <rect width="8" height="8" fill="#15171a"/><rect x="8" y="8" width="8" height="8" fill="#15171a"/>
+              </pattern></defs>
+              <rect x="8" y="8" width="152" height="152" fill="url(#ck)"/>
+              <!-- quiet zones around finders -->
+              <rect x="0" y="0" width="64" height="64" fill="#fff"/>
+              <rect x="104" y="0" width="64" height="64" fill="#fff"/>
+              <rect x="0" y="104" width="64" height="64" fill="#fff"/>
+              <!-- finder TL -->
+              <rect x="0" y="0" width="56" height="56" fill="#15171a"/><rect x="8" y="8" width="40" height="40" fill="#fff"/><rect x="16" y="16" width="24" height="24" fill="#15171a"/>
+              <!-- finder TR -->
+              <rect x="112" y="0" width="56" height="56" fill="#15171a"/><rect x="120" y="8" width="40" height="40" fill="#fff"/><rect x="128" y="16" width="24" height="24" fill="#15171a"/>
+              <!-- finder BL -->
+              <rect x="0" y="112" width="56" height="56" fill="#15171a"/><rect x="8" y="120" width="40" height="40" fill="#fff"/><rect x="16" y="128" width="24" height="24" fill="#15171a"/>
+            </svg>
+          </div>
+          <div class="qrhint">📷 或掃車上的 QR 加好友</div>
+        </div>
+      </div></div>
+      <div class="cap">
+        <span class="n">1</span>
+        <div class="t">加 LINE 好友</div>
+        <div class="d">掃車上／名片的 QR，或搜尋帳號，按「加入」。掃一下就好。</div>
+      </div>
+    </div>
+
+    <!-- Step 2: leave phone -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="lhead"><span class="bk">‹</span><span>南昌車行</span><span class="dots">⋮</span></div>
+        <div class="chat">
+          <div class="botline"><div class="ava">🚕</div><div class="bbl">幫長輩留個電話，<br>方便司機聯絡 🙏</div></div>
+          <div class="formcard">
+            <div class="ft">— 設定資料 —</div>
+            <div class="frow"><span class="fl">姓名</span><span class="fv">陳秀英</span></div>
+            <div class="frow"><span class="fl">電話</span><span class="fv">0912-345-678</span><span class="cur"></span></div>
+            <div class="fbtn">完成設定 ✓</div>
+          </div>
+          <div class="botline"><div class="ava" style="visibility:hidden">🚕</div><div class="bbl" style="font-size:16px">家人或車行幫填就好，<br>長輩不用打字 👍</div></div>
+        </div>
+      </div></div>
+      <div class="cap">
+        <span class="n">2</span>
+        <div class="t">留一次電話</div>
+        <div class="d">只要姓名＋電話。沒有 GPS 時司機才打得到人。家人／車行代填。</div>
+      </div>
+    </div>
+
+    <!-- Step 3: done -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="lhead"><span class="bk">‹</span><span>南昌車行</span><span class="dots">⋮</span></div>
+        <div class="chat" style="padding-bottom:4px">
+          <div class="botline"><div class="ava">🚕</div><div class="bbl"><b>✅ 設定完成！</b><br>以後要叫車，按下面這顆就好 😊</div></div>
+        </div>
+        <div class="bigwrap">
+          <div class="bigbtn"><div class="bic">📍</div><div class="btx">我在這裡叫車</div><div class="bsub">按了就幫您派車</div></div>
+        </div>
+      </div></div>
+      <div class="cap">
+        <span class="n">3</span>
+        <div class="t">完成，可以叫車了</div>
+        <div class="d">以後長輩打開 LINE，就一顆大鈕，按了就有車。不用再設定。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    一次性設定 ‧ <b>長輩全程不打字</b> ‧ 老客人打電話進來時，車行櫃台或司機可<b>順手幫加＋填電話</b>，2 分鐘搞定
+  </div>
+</div>
+</body>
+</html>

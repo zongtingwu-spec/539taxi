@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>南昌車行 LINE 叫車</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --green: #06C755;
+      --green-dk: #00a040;
+      --red: #d63031;
+      --orange: #e17055;
+      --bg: #aad2e8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans TC', 'PingFang TC', sans-serif;
+      background: #b0b0b0;
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100svh;
+    }
+
+    /* ── Phone shell ── */
+    .frame {
+      width: 390px; height: min(844px, 100svh);
+      background: var(--bg);
+      border-radius: 44px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,.38), 0 0 0 8px #1a1a1a;
+      display: flex; flex-direction: column; position: relative;
+    }
+    @media (max-width: 430px) {
+      body { background: var(--bg); align-items: stretch; }
+      .frame { width: 100%; height: 100svh; border-radius: 0; box-shadow: none; }
+      .demo-badge { display: none !important; }
+    }
+    .demo-badge {
+      position: absolute; top: 14px; right: 18px; z-index: 20;
+      background: #e17055; color: #fff;
+      padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 700;
+      pointer-events: none;
+    }
+
+    /* ── Status bar ── */
+    .statusbar {
+      background: var(--green); height: 36px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px;
+      font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--green); height: 56px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 16px; flex-shrink: 0;
+    }
+    .hback  { color:#fff; font-size:26px; line-height:1; padding:2px 0; }
+    .havatar{
+      width:36px; height:36px; border-radius:9px;
+      background:#fff; display:flex; align-items:center; justify-content:center;
+      font-size:20px; flex-shrink:0;
+    }
+    .hname  { color:#fff; font-size:17px; font-weight:700; flex:1; }
+    .hmore  { color:#fff; font-size:22px; }
+
+    /* ── Chat ── */
+    .chat {
+      flex:1; overflow-y:auto;
+      padding:14px 12px 10px;
+      display:flex; flex-direction:column; gap:8px;
+      scroll-behavior:smooth;
+    }
+    .chat::-webkit-scrollbar{width:3px;}
+    .chat::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);border-radius:2px;}
+
+    /* ── Rows ── */
+    .row { display:flex; align-items:flex-end; gap:8px; }
+    .row.right { flex-direction:row-reverse; }
+    .avatar {
+      width:32px; height:32px; border-radius:50%;
+      background:var(--green); color:#fff;
+      display:flex; align-items:center; justify-content:center;
+      font-size:15px; flex-shrink:0;
+    }
+    .avatar.h { visibility:hidden; }
+
+    /* ── Bubbles ── */
+    .bubble {
+      max-width:240px; padding:10px 14px;
+      border-radius:20px; font-size:15px; line-height:1.58;
+    }
+    .bubble.bot  { background:#fff; color:#111; border-bottom-left-radius:5px; }
+    .bubble.user { background:var(--green); color:#fff; border-bottom-right-radius:5px; }
+
+    /* ── Typing dots ── */
+    .typing { display:flex; gap:5px; padding:12px 16px; }
+    .typing span {
+      width:8px; height:8px; background:#bbb; border-radius:50%;
+      animation: bob 1.1s ease-in-out infinite;
+    }
+    .typing span:nth-child(2){animation-delay:.18s;}
+    .typing span:nth-child(3){animation-delay:.36s;}
+    @keyframes bob{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+
+    /* ── Payment pick cards ── */
+    .pay-cards {
+      display:flex; gap:10px; width:264px;
+    }
+    .pay-card {
+      flex:1; border-radius:18px; padding:22px 10px 18px;
+      text-align:center; cursor:pointer;
+      display:flex; flex-direction:column; align-items:center; gap:8px;
+      border:2.5px solid transparent;
+      transition: transform .12s, box-shadow .12s;
+      user-select:none;
+    }
+    .pay-card:active { transform:scale(.95); }
+    .pay-card.card-type {
+      background:var(--green); color:#fff;
+      box-shadow:0 6px 18px rgba(6,199,85,.4);
+    }
+    .pay-card.cash-type {
+      background:#fff; color:#111;
+      border-color:var(--green);
+      box-shadow:0 4px 12px rgba(0,0,0,.08);
+    }
+    .pay-card .icon { font-size:36px; line-height:1; }
+    .pay-card .label { font-size:13px; font-weight:800; line-height:1.3; }
+
+    /* ── Real-person button ── */
+    .real-btn {
+      width:264px; padding:12px 16px;
+      background:#fff; border:2px solid var(--red);
+      border-radius:22px; color:var(--red);
+      font-size:15px; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+      transition:background .12s;
+    }
+    .real-btn:active { background:#fff0f0; }
+
+    /* ── Confirm row ── */
+    .confirm-row { display:flex; gap:8px; width:264px; }
+    .confirm-btn {
+      flex:2; padding:13px; border:none; border-radius:14px;
+      background:var(--green); color:#fff;
+      font-size:16px; font-weight:800; cursor:pointer;
+    }
+    .confirm-btn:active { opacity:.8; }
+    .cancel-btn {
+      flex:1; padding:13px; border:2px solid #aaa;
+      border-radius:14px; background:#fff; color:#666;
+      font-size:15px; font-weight:600; cursor:pointer;
+    }
+    .cancel-btn:active { background:#eee; }
+
+    /* ── Car arrival card ── */
+    .car-card {
+      width:264px; background:#fff;
+      border-radius:18px; overflow:hidden;
+      box-shadow:0 4px 16px rgba(0,0,0,.12);
+    }
+    .car-card-header {
+      background:var(--green); color:#fff;
+      padding:14px 16px; font-size:18px; font-weight:800;
+    }
+    .car-card-body { padding:16px 16px 8px; }
+    .car-plate  { font-size:34px; font-weight:900; letter-spacing:3px; color:#111; }
+    .car-model  { color:#666; font-size:13px; margin:3px 0 12px; }
+    .car-eta    { color:var(--orange); font-size:22px; font-weight:800; }
+    .car-driver { color:#444; font-size:14px; margin-top:4px; }
+    .car-card-footer { padding:12px 16px 16px; }
+    .call-btn {
+      width:100%; padding:13px; border:none; border-radius:14px;
+      background:var(--green); color:#fff;
+      font-size:16px; font-weight:700; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      text-decoration:none;
+    }
+    .call-btn:active { opacity:.8; }
+
+    /* ── Location mini-card ── */
+    .loc-card {
+      width:264px; background:#fff; border-radius:14px;
+      padding:12px 14px; font-size:14px; color:#333;
+      box-shadow:0 2px 8px rgba(0,0,0,.08);
+      display:flex; align-items:flex-start; gap:8px;
+    }
+    .loc-card .pin { font-size:20px; flex-shrink:0; margin-top:1px; }
+
+    /* ── Spinner ── */
+    .spin {
+      display:inline-block; width:16px; height:16px;
+      border:2.5px solid #ccc; border-top-color:var(--green);
+      border-radius:50%; animation:spin .7s linear infinite;
+      vertical-align:middle; margin-right:6px;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── Map in car card ── */
+    .car-map {
+      width:100%; height:150px;
+      border-radius:0 0 18px 18px;
+      overflow:hidden; position:relative;
+    }
+    .car-map .leaflet-container { border-radius:0 0 18px 18px; }
+    /* 讓地圖觸控不干擾頁面捲動 */
+    .car-map .leaflet-grab { cursor:default; }
+
+    /* ── Fade in ── */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .fade{ animation:fadeUp .28s ease; }
+  </style>
+</head>
+<body>
+<div class="frame">
+  <div class="demo-badge">DEMO</div>
+
+  <div class="statusbar">
+    <span>9:41</span>
+    <span>南昌 LINE 叫車展示</span>
+    <span>▲▲▲ 🔋</span>
+  </div>
+
+  <div class="header">
+    <div class="hback">‹</div>
+    <div class="havatar">🚕</div>
+    <div class="hname">南昌車行</div>
+    <div class="hmore">⋮</div>
+  </div>
+
+  <div class="chat" id="chat"></div>
+</div>
+
+<script>
+const TAXI_PHONE = '__TAXI_PHONE__';
+const USER_NAME  = '陳阿姨';
+
+const chat = document.getElementById('chat');
+let state = 'idle';
+let orderId = null, pollTimer = null;
+let pendingPay = null, pendingAddr = null, pendingLat = null, pendingLng = null;
+
+/* ── helpers ── */
+const scroll = () => chat.scrollTo({top: chat.scrollHeight, behavior:'smooth'});
+
+function addRow(html, right=false) {
+  const d = document.createElement('div');
+  d.className = 'row fade' + (right?' right':'');
+  d.innerHTML = html;
+  chat.appendChild(d);
+  scroll();
+  return d;
+}
+function userBubble(html) {
+  addRow(`<div class="bubble user">${html}</div>`, true);
+}
+function typing() {
+  return addRow(`<div class="avatar">🚕</div><div class="bubble bot"><div class="typing"><span></span><span></span><span></span></div></div>`);
+}
+function botBubble(html, delay=800) {
+  return new Promise(res => {
+    const t = typing();
+    setTimeout(() => { t.remove(); addRow(`<div class="avatar">🚕</div><div class="bubble bot">${html}</div>`); res(); }, delay);
+  });
+}
+function botWidget(html, delay=0) {
+  return new Promise(res => {
+    setTimeout(() => { addRow(`<div class="avatar h">x</div>${html}`); res(); }, delay);
+  });
+}
+
+/* ── Step 0: welcome + two pay buttons ── */
+async function init() {
+  await botBubble(`${USER_NAME}好 😊<br>請選擇叫車方式：`, 700);
+  await showPayButtons();
+}
+
+async function showPayButtons() {
+  await botWidget(`
+    <div class="pay-cards">
+      <div class="pay-card card-type" onclick="pickPay('card')">
+        <div class="icon">🪪</div>
+        <div class="label">敬老/<br>愛心卡叫車</div>
+      </div>
+      <div class="pay-card cash-type" onclick="pickPay('cash')">
+        <div class="icon">💵</div>
+        <div class="label">現金<br>叫車</div>
+      </div>
+    </div>`, 300);
+  await botWidget(`<button class="real-btn" onclick="callReal()">📞 打給真人</button>`, 200);
+}
+
+/* ── Step 1: user picks payment → get GPS → geocode → confirm ── */
+async function pickPay(type) {
+  if (state !== 'idle') return;
+  state = 'getting_loc';
+  pendingPay = type;
+
+  const label = type==='card' ? '敬老/愛心卡 🪪' : '現金 💵';
+  userBubble(label);
+
+  // Remove payment card row + real-btn row
+  [...chat.querySelectorAll('.pay-cards, .real-btn')].forEach(el => el.closest('.row')?.remove());
+
+  // Show "getting location" bubble
+  const locRow = addRow(`<div class="avatar">🚕</div><div class="bubble bot"><span class="spin"></span>取得您的位置中…</div>`);
+
+  // GPS
+  const gps = await getGPS();
+  pendingLat = gps.lat; pendingLng = gps.lng;
+
+  // Reverse geocode via backend (Google Maps, key stays server-side)
+  let addr = `緯度 ${gps.lat.toFixed(4)}、經度 ${gps.lng.toFixed(4)}`;
+  try {
+    const r = await fetch(`/api/line-demo/geocode?lat=${gps.lat}&lng=${gps.lng}`);
+    const d = await r.json();
+    if (d.address) {
+      let a = d.address;
+      a = a.replace(/^\d{3,6}\s*/, '');        // 去郵遞區號
+      a = a.replace(/^台灣[,，]?\s*/, '');     // 去「台灣」前綴
+      a = a.replace(/號號/g, '號');             // 修重複號號
+      a = a.replace(/號,.*$/, '號');            // 去 Google 尾綴
+      addr = a;
+    }
+  } catch(_) {}
+  pendingAddr = addr;
+
+  // Replace spinner bubble with location card
+  locRow.remove();
+
+  await botWidget(`
+    <div class="loc-card">
+      <div class="pin">📍</div>
+      <div><b>上車點</b><br>${addr}</div>
+    </div>`, 100);
+
+  state = 'waiting_confirm';
+  await botBubble(`付款：${label}<br>確定叫車嗎？`, 600);
+  await botWidget(`
+    <div class="confirm-row">
+      <button class="confirm-btn" onclick="confirmBook()">✅ 確定叫車</button>
+      <button class="cancel-btn"  onclick="cancelBook()">取消</button>
+    </div>`, 200);
+}
+
+/* ── GPS helper ── */
+async function getGPS() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res({lat:23.9773, lng:121.6042});
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat: p.coords.latitude, lng: p.coords.longitude}),
+      _  => res({lat:23.9773, lng:121.6042}),
+      {timeout:6000, enableHighAccuracy:true}
+    );
+  });
+}
+
+/* ── Step 2: confirm → dispatch ── */
+async function confirmBook() {
+  if (state !== 'waiting_confirm') return;
+  state = 'dispatching';
+
+  // Remove confirm row
+  chat.querySelector('.confirm-row')?.closest('.row')?.remove();
+  userBubble('✅ 確定叫車');
+
+  await botBubble('✅ 收到！正在幫您找最近的車 🚕…', 600);
+
+  // Create order
+  try {
+    const r = await fetch('/api/line-demo/book', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name: USER_NAME,
+        pickup_address: pendingAddr,
+        lat: pendingLat, lng: pendingLng,
+        payment_type: pendingPay
+      })
+    });
+    const d = await r.json();
+    orderId = d.order_id;
+    startPoll();
+  } catch(e) {
+    await botBubble('⚠️ 連線失敗，請打給真人 😊', 400);
+    await reset();
+  }
+}
+
+/* ── Cancel ── */
+async function cancelBook() {
+  chat.querySelector('.confirm-row')?.closest('.row')?.remove();
+  userBubble('取消');
+  await botBubble('好的，已取消。需要叫車請重新選擇 😊', 600);
+  state = 'idle';
+  await showPayButtons();
+}
+
+/* ── Polling ── */
+let pollCount = 0;
+function startPoll() {
+  pollCount = 0;
+  pollTimer = setInterval(doPoll, 2500);
+}
+
+async function doPoll() {
+  if (!orderId) return;
+  pollCount++;
+  try {
+    const r = await fetch(`/api/line-demo/order/${orderId}`);
+    const d = await r.json();
+    if (d.status === 'dispatched') {
+      clearInterval(pollTimer);
+      await showCarArrived(d);
+    } else if (pollCount > 48) {
+      clearInterval(pollTimer);
+      await botBubble('目前車輛較忙，請打給真人安排 😊', 400);
+      await reset();
+    }
+  } catch(_) {}
+}
+
+/* ── Step 3: car arrived card ── */
+async function showCarArrived(d) {
+  const plate  = d.plate       || 'ABC-1234';
+  const drv    = d.driver_name || '司機';
+  const phone  = d.driver_phone;
+  const eta    = d.eta_min     ?? 5;
+  const color  = d.car_color   || '白色・豐田 Toyota';
+
+  const callHtml = phone
+    ? `<a class="call-btn" href="tel:${phone}">📞 打給司機</a>`
+    : `<button class="call-btn" onclick="callReal()">📞 打給車行</button>`;
+
+  const mapId = 'car-map-' + Date.now();
+  const hasDriverPos = d.driver_lat != null && d.driver_lng != null;
+  const hasPickupPos = pendingLat   != null && pendingLng   != null;
+  const showMap = hasDriverPos || hasPickupPos;
+
+  await botWidget(`
+    <div class="car-card">
+      <div class="car-card-header">✅ 車來了！</div>
+      <div class="car-card-body">
+        <div class="car-plate">${plate}</div>
+        <div class="car-model">${color}</div>
+        <div class="car-eta">約 ${eta} 分鐘到</div>
+        <div class="car-driver">司機　${drv}</div>
+      </div>
+      <div class="car-card-footer">${callHtml}</div>
+      ${showMap ? `<div id="${mapId}" class="car-map"></div>` : ''}
+    </div>`, 300);
+
+  // 地圖初始化（DOM 需要先渲染才能綁定）
+  if (showMap) {
+    setTimeout(() => {
+      const map = L.map(mapId, {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,        // 手機卡頁面時關掉，想互動可拿掉
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        touchZoom: true,
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+      }).addTo(map);
+
+      const pts = [];
+
+      // 🔴 上車點
+      if (hasPickupPos) {
+        const icon = L.divIcon({
+          html: '<div style="font-size:28px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">📍</div>',
+          className: '', iconSize: [28, 28], iconAnchor: [14, 28],
+        });
+        L.marker([pendingLat, pendingLng], {icon})
+          .bindTooltip('您的上車點', {permanent:false, direction:'top'})
+          .addTo(map);
+        pts.push([pendingLat, pendingLng]);
+      }
+
+      // 🚕 司機目前位置
+      let drvMarker = null;
+      if (hasDriverPos) {
+        const icon = L.divIcon({
+          html: '<div style="font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">🚕</div>',
+          className: '', iconSize: [26, 26], iconAnchor: [13, 13],
+        });
+        drvMarker = L.marker([d.driver_lat, d.driver_lng], {icon})
+          .bindTooltip(`司機 ${drv}`, {permanent:false, direction:'top'})
+          .addTo(map);
+        pts.push([d.driver_lat, d.driver_lng]);
+      }
+
+      if (pts.length >= 2) {
+        map.fitBounds(pts, {padding:[22, 22], maxZoom:16});
+      } else if (pts.length === 1) {
+        map.setView(pts[0], 16);
+      }
+
+      // 司機位置即時更新（3秒一次，用 savedId 在 reset() 後仍可繼續）
+      const savedId = orderId;
+      const mapTimer = setInterval(async () => {
+        if (!drvMarker || !savedId) { clearInterval(mapTimer); return; }
+        try {
+          const r = await fetch(`/api/line-demo/order/${savedId}`);
+          const data = await r.json();
+          if (data.driver_lat != null && data.driver_lng != null) {
+            drvMarker.setLatLng([data.driver_lat, data.driver_lng]);
+          }
+        } catch(_) {}
+      }, 3000);
+      // 最多跑 10 分鐘自動停，避免佔資源
+      setTimeout(() => clearInterval(mapTimer), 10 * 60 * 1000);
+
+    }, 250);
+  }
+
+  await botBubble('車到了會再叫您一聲 😊', 700);
+  await reset();
+}
+
+async function reset() {
+  state = 'idle';
+  orderId = null;
+  pendingPay = pendingAddr = pendingLat = pendingLng = null;
+  setTimeout(async () => {
+    await botBubble('需要再叫車，請重新選擇 😊', 1000);
+    await showPayButtons();
+  }, 3000);
+}
+
+function callReal() {
+  if (TAXI_PHONE && TAXI_PHONE !== '__TAXI_PHONE__') window.location.href = 'tel:' + TAXI_PHONE;
+  else alert('請在 .env 設定 TAXI_PHONE=車行電話');
+}
+
+init();
+</script>
+</body>
+</html>

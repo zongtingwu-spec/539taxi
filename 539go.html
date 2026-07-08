@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>539 · 司機端</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FFCC00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="539">
+<link rel="apple-touch-icon" href="/icon-192.png?v=2">
+<link rel="preconnect" href="https://eldercard.jinti.studio" crossorigin>
+<link rel="preconnect" href="https://yvchinvigcftjtcglrwe.supabase.co" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="dns-prefetch" href="https://basemaps.cartocdn.com"><link rel="dns-prefetch" href="https://nominatim.openstreetmap.org">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;
+      -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  /* 輸入框仍可選取/編輯 */
+  input,textarea,[contenteditable]{ -webkit-user-select:text; user-select:text; }
+  html,body{ width:100%; max-width:100%; overflow-x:hidden; }
+  /* #13 文字大小（標準/大/特大）：用 zoom 放大主要可讀內容，不動地圖與底部導覽 */
+  [data-fs="lg"] #list,[data-fs="lg"] #resv,[data-fs="lg"] #me,[data-fs="lg"] #overflow,[data-fs="lg"] #leader,[data-fs="lg"] #sheetBody,[data-fs="lg"] #homePending{ zoom:1.12; }
+  [data-fs="xl"] #list,[data-fs="xl"] #resv,[data-fs="xl"] #me,[data-fs="xl"] #overflow,[data-fs="xl"] #sheetBody,[data-fs="xl"] #homePending{ zoom:1.6; }
+  [data-fs="xl"] #leader{ zoom:1.26; }
+  [data-fs="lg"] #homePending{ max-height:46vh !important; }
+  [data-fs="xl"] #homePending{ max-height:32vh !important; }
+  /* 底部導覽列字級跟個人設定一起放大（司機反應字太小）*/
+  [data-fs="lg"] .navi .nt{ font-size:14.5px; }
+  [data-fs="lg"] .navi .ni{ font-size:25px; }
+  [data-fs="xl"] .navi .nt{ font-size:19px; }
+  [data-fs="xl"] .navi .ni{ font-size:32px; }
+  /* #13b 文字大小也連動首頁狀態列（--sbs 縮放係數；按鈕列由 JS fitTopbar 動態讓位）*/
+  [data-fs="lg"]{ --sbs:1.7; }
+  [data-fs="xl"]{ --sbs:2.05; }
+  [data-theme="light"]{ --brand:#06C167;--brand2:#04A857;--grad:linear-gradient(135deg,#06C167,#04A857);--bg:#F6F8FA;--card:#FFF;--glass:rgba(255,255,255,.92);--ink:#1A1A2E;--gray:#8A94A6;--line:#EEF1F5;--idleBg:#EAF8F0;--idleTx:#04A857;--busyBg:#FFF6E5;--busyTx:#C77700;--red:#FF4757;--navbg:#FFF;--mapfilter:none;--shadow:0 8px 24px rgba(0,0,0,.10);--aibadge:linear-gradient(135deg,#7C3AED,#4F46E5); }
+  [data-theme="dark"]{ --brand:#22D3EE;--brand2:#8B5CF6;--grad:linear-gradient(135deg,#22D3EE,#8B5CF6);--bg:#0B1020;--card:#161D32;--glass:rgba(22,29,50,.78);--ink:#E8EDF7;--gray:#8A93A8;--line:rgba(255,255,255,.09);--idleBg:rgba(52,211,153,.15);--idleTx:#34D399;--busyBg:rgba(251,191,36,.15);--busyTx:#FBBF24;--red:#FB7185;--navbg:rgba(11,16,32,.92);--mapfilter:invert(.92) hue-rotate(190deg) saturate(.7) brightness(.9);--shadow:0 8px 30px rgba(0,0,0,.5);--aibadge:linear-gradient(135deg,#8B5CF6,#22D3EE); }
+  [data-theme="dispatcher-light"]{ --brand:#0EA5E9;--brand2:#2563EB;--grad:linear-gradient(135deg,#0EA5E9,#2563EB);--bg:#F3F7FB;--card:#FFF;--glass:rgba(255,255,255,.94);--ink:#111827;--gray:#6B7280;--line:#DDE7F3;--idleBg:#EAF8F0;--idleTx:#059669;--busyBg:#FFF3D6;--busyTx:#B45309;--red:#E11D48;--navbg:#FFF;--mapfilter:none;--shadow:0 10px 26px rgba(15,23,42,.14);--aibadge:linear-gradient(135deg,#0EA5E9,#2563EB); }
+  [data-theme="dispatcher-dark"]{ --brand:#38BDF8;--brand2:#60A5FA;--grad:linear-gradient(135deg,#38BDF8,#2563EB);--bg:#07111F;--card:#111827;--glass:rgba(17,24,39,.86);--ink:#F8FAFC;--gray:#9CA3AF;--line:rgba(148,163,184,.22);--idleBg:rgba(16,185,129,.18);--idleTx:#34D399;--busyBg:rgba(245,158,11,.17);--busyTx:#FBBF24;--red:#FB7185;--navbg:rgba(7,17,31,.94);--mapfilter:invert(.92) hue-rotate(190deg) saturate(.7) brightness(.86);--shadow:0 10px 30px rgba(0,0,0,.52);--aibadge:linear-gradient(135deg,#38BDF8,#2563EB); }
+  [data-theme="cyber"]{ --brand:#FF1259;--brand2:#00F0FF;--grad:linear-gradient(120deg,#FF1259,#B98CFF,#00F0FF);--bg:#05000F;--card:#0C0322;--glass:rgba(12,3,34,.72);--ink:#EAFBFF;--gray:#A892E0;--line:rgba(0,240,255,.42);--idleBg:rgba(0,240,255,.12);--idleTx:#00F0FF;--busyBg:rgba(185,140,255,.16);--busyTx:#C9A6FF;--red:#FF1259;--navbg:rgba(5,0,15,.96);--mapfilter:invert(1) hue-rotate(212deg) saturate(3) brightness(.6) contrast(1.55);--shadow:0 0 36px rgba(255,18,89,.55);--aibadge:linear-gradient(120deg,#FF1259,#B98CFF,#00F0FF); }
+  /* ── 賽博朋克：夜間開車舒適版（保留風格、光暈調柔、無刺眼閃爍/亮帶）── */
+  @keyframes cyberGrad{ 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+  @keyframes cyberBreathe{ 0%,100%{opacity:1} 50%{opacity:.9} }
+  /* 細掃描線：很淡、靜態（不移動，不刺眼） */
+  [data-theme="cyber"] body::before{ content:""; position:fixed; inset:0; z-index:9998; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,240,255,.03) 0 1px, transparent 1px 3px); mix-blend-mode:screen; }
+  [data-theme="cyber"] .block,[data-theme="cyber"] .statepill,[data-theme="cyber"] .minibox,[data-theme="cyber"] .dock,[data-theme="cyber"] .sheet,[data-theme="cyber"] .order,[data-theme="cyber"] .drvcard,[data-theme="cyber"] .rescard,[data-theme="cyber"] .key,[data-theme="cyber"] input,[data-theme="cyber"] select{ border:1px solid rgba(0,240,255,.3)!important; box-shadow:0 0 8px rgba(0,240,255,.10), inset 0 0 12px rgba(255,18,89,.035); }
+  [data-theme="cyber"] .opickup,[data-theme="cyber"] .pagehead h1,[data-theme="cyber"] .profhead .pn,[data-theme="cyber"] .statepill .nm{ color:#5FE9FF; text-shadow:1px 0 3px rgba(255,18,89,.4),-1px 0 3px rgba(0,240,255,.4),0 0 8px rgba(0,240,255,.3); }
+  [data-theme="cyber"] .sg .n{ color:#5FE9FF; text-shadow:0 0 7px rgba(0,240,255,.35); }
+  [data-theme="cyber"] .statepill .av,[data-theme="cyber"] .act .ico.g,[data-theme="cyber"] .ophone .ci{ box-shadow:0 0 12px rgba(255,18,89,.4),0 0 6px rgba(0,240,255,.25); }
+  [data-theme="cyber"] .btn.join,[data-theme="cyber"] .btn.done{ background:linear-gradient(120deg,#FF1259,#B98CFF,#00F0FF,#FF1259); background-size:300% 100%; animation:cyberGrad 5s linear infinite; box-shadow:0 0 12px rgba(255,18,89,.35),0 0 8px rgba(0,240,255,.25); text-transform:uppercase; letter-spacing:1.2px; }
+  [data-theme="cyber"] .btn.warn{ box-shadow:0 0 10px rgba(185,140,255,.3); text-shadow:0 0 5px rgba(185,140,255,.45); }
+  [data-theme="cyber"] .pill{ border:1px solid currentColor; box-shadow:0 0 7px currentColor; }
+  [data-theme="cyber"] .nav{ border-top:1px solid rgba(0,240,255,.4); box-shadow:0 -3px 16px rgba(0,240,255,.14); }
+  [data-theme="cyber"] .navi.on{ color:#5FE9FF; text-shadow:0 0 7px rgba(0,240,255,.4); }
+  [data-theme="cyber"] .navi.on .ni{ filter:drop-shadow(0 0 5px rgba(0,240,255,.5)); }
+  [data-theme="cyber"] .ridebar{ box-shadow:0 0 12px rgba(0,240,255,.3); letter-spacing:1px; }
+  [data-theme="cyber"] .mepin .ring{ box-shadow:0 0 14px #00F0FF,0 0 6px #fff; }
+  [data-theme="cyber"] .aibadge{ box-shadow:0 0 14px rgba(255,18,89,.5),0 0 7px rgba(0,240,255,.3); animation:cyberBreathe 4s ease-in-out infinite; letter-spacing:.5px; }
+  [data-theme="cyber"] .leadbtn,[data-theme="cyber"] .demobtn{ box-shadow:0 0 12px rgba(255,18,89,.4),0 0 7px rgba(0,240,255,.25); }
+  [data-theme="cyber"] .act.lit .ico{ box-shadow:0 0 14px rgba(255,18,89,.55)!important; }
+  [data-theme="cyber"] .grab{ background:rgba(0,240,255,.45); box-shadow:0 0 6px rgba(0,240,255,.4); }
+  /* 柔紫點綴（取代黃色，不刺眼） */
+  [data-theme="cyber"] .minibox{ border-color:rgba(185,140,255,.4)!important; box-shadow:0 0 9px rgba(185,140,255,.16), inset 0 0 12px rgba(255,18,89,.04)!important; }
+  [data-theme="cyber"] .minibox .n{ color:#CBA8FF!important; text-shadow:0 0 7px rgba(185,140,255,.35); }
+  [data-theme="cyber"] .minibox .l,[data-theme="cyber"] .pagehead .sub,[data-theme="cyber"] .olabel{ color:#B7A6E0!important; text-shadow:none; }
+  [data-theme="cyber"] .navi.on .nt{ color:#5FE9FF; }
+  [data-theme="cyber"] .pill.idle{ box-shadow:0 0 8px rgba(0,240,255,.5); }
+  [data-theme="cyber"] .pill.busy{ box-shadow:0 0 8px rgba(185,140,255,.5); }
+  [data-theme="cyber"] .dock{ box-shadow:0 0 14px rgba(0,240,255,.18), inset 0 0 12px rgba(255,18,89,.05); }
+  [data-theme="cyber"] .statepill{ box-shadow:0 0 12px rgba(255,18,89,.2), inset 0 0 12px rgba(0,240,255,.05); }
+
+  /* ══ 賽博朋克 · 炫炮加強版（霓虹掃描光帶＋流光動態邊框＋故障字＋脈動光＋合成波網格）══ */
+  @keyframes cyberSweep{ 0%{ transform:translateY(-130px); opacity:0 } 9%{ opacity:1 } 91%{ opacity:1 } 100%{ transform:translateY(100dvh); opacity:0 } }
+  @keyframes cyberBorderMove{ 0%{ background-position:0% 50% } 100%{ background-position:300% 50% } }
+  @keyframes cyberPulse{ 0%,100%{ box-shadow:0 0 12px rgba(255,18,89,.42),0 0 8px rgba(0,240,255,.32) } 50%{ box-shadow:0 0 26px rgba(255,18,89,.78),0 0 17px rgba(0,240,255,.62) } }
+  @keyframes cyberFlick{ 0%,100%{ opacity:1 } 47%{ opacity:1 } 48%{ opacity:.5 } 49%{ opacity:1 } 86%{ opacity:1 } 87%{ opacity:.6 } 88%{ opacity:1 } }
+  @keyframes cyberGlitch{
+    0%,90%,100%{ text-shadow:1px 0 2px rgba(255,18,89,.55),-1px 0 2px rgba(0,240,255,.55),0 0 8px rgba(0,240,255,.4); transform:translate(0) }
+    91%{ text-shadow:-3px 0 2px rgba(255,18,89,.9),3px 0 3px rgba(0,240,255,.9),0 0 13px rgba(0,240,255,.6); transform:translate(2px,-1px) }
+    94%{ text-shadow:3px 0 3px rgba(255,18,89,.9),-3px 0 2px rgba(0,240,255,.9),0 0 13px rgba(255,18,89,.6); transform:translate(-2px,1px) }
+    97%{ transform:translate(0) } }
+
+  /* 合成波網格 + 地平線輝光底（地圖頁被地圖蓋住，名單/個人/調度頁看得到） */
+  [data-theme="cyber"] body{ background:
+      linear-gradient(rgba(0,240,255,.05) 1px, transparent 1px) 0 0/100% 40px,
+      linear-gradient(90deg, rgba(255,18,89,.05) 1px, transparent 1px) 0 0/40px 100%,
+      radial-gradient(120% 62% at 50% 119%, rgba(255,18,89,.30), rgba(185,140,255,.12) 38%, transparent 66%),
+      var(--bg); }
+  /* 霓虹掃描光帶：每幾秒由上往下掃過整個畫面 */
+  [data-theme="cyber"] body::after{ content:""; position:fixed; left:0; right:0; top:0; height:115px; z-index:9997; pointer-events:none; mix-blend-mode:screen; filter:blur(1px);
+      background:linear-gradient(180deg, transparent, rgba(0,240,255,.15) 46%, rgba(255,18,89,.13) 56%, transparent); animation:cyberSweep 5.5s linear infinite; }
+
+  /* 故障霓虹標題／地址 */
+  [data-theme="cyber"] .pagehead h1{ animation:cyberGlitch 4.5s steps(1,end) infinite; }
+  [data-theme="cyber"] .opickup{ animation:cyberGlitch 6.5s steps(1,end) infinite; }
+  /* 車牌頭像 霓虹閃爍 */
+  [data-theme="cyber"] .statepill .av{ animation:cyberFlick 4s infinite; }
+
+  /* 流光動態邊框（重點卡片才上，避免一堆動畫卡頓）：狀態列／載客列／結果橫幅。
+     用 @supports 包起來：舊瀏覽器不支援 mask-composite 就整段跳過，不會變成蓋住內容的色塊。 */
+  [data-theme="cyber"] .statepill,[data-theme="cyber"] .ridebar{ position:relative; }  /* #resultToast 不可改 relative，否則跑出固定位置（會掉到頁尾）*/
+  @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)){
+    [data-theme="cyber"] .statepill::after,[data-theme="cyber"] .ridebar::after,[data-theme="cyber"] #resultToast::after{
+        content:""; position:absolute; inset:-1.5px; border-radius:inherit; padding:1.5px; pointer-events:none;
+        background:linear-gradient(120deg,#FF1259,#B98CFF,#00F0FF,#B98CFF,#FF1259); background-size:300% 100%; animation:cyberBorderMove 3.5s linear infinite;
+        -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite:xor; mask-composite:exclude; }
+  }
+
+  /* 報名/完成 按鈕：流光＋脈動光暈；載客列＋我的名單卡 也脈動 */
+  [data-theme="cyber"] .btn.join,[data-theme="cyber"] .btn.done{ animation:cyberGrad 3s linear infinite, cyberPulse 2.2s ease-in-out infinite; }
+  [data-theme="cyber"] .ridebar{ animation:cyberPulse 2.4s ease-in-out infinite; }
+  [data-theme="cyber"] .drvcard.me{ animation:cyberPulse 2.8s ease-in-out infinite; }
+  /* 揹娃娃按鈕亮起時更張揚 */
+  [data-theme="cyber"] .act.lit .ico{ animation:carryPulse 1.4s ease-in-out infinite, cyberPulse 1.8s ease-in-out infinite!important; }
+
+  /* 報名結果橫幅：賽博配色＋霓虹字 */
+  [data-theme="cyber"] #resultToast{ background:linear-gradient(120deg,#1A0033,#0C0322 62%)!important; border:1px solid rgba(0,240,255,.55); box-shadow:0 0 34px rgba(255,18,89,.5),0 0 20px rgba(0,240,255,.4)!important; }
+  [data-theme="cyber"] #resultToast #resultTxt{ color:#7FF0FF; text-shadow:0 0 10px rgba(0,240,255,.6),1px 0 2px rgba(255,18,89,.5); }
+
+  /* 省電/避免暈眩：使用者開了「減少動態」就關掉這些動畫 */
+  @media (prefers-reduced-motion: reduce){
+    [data-theme="cyber"] body::after,
+    [data-theme="cyber"] .statepill::after,[data-theme="cyber"] .ridebar::after,[data-theme="cyber"] #resultToast::after,
+    [data-theme="cyber"] .pagehead h1,[data-theme="cyber"] .opickup,[data-theme="cyber"] .statepill .av,
+    [data-theme="cyber"] .btn.join,[data-theme="cyber"] .btn.done,[data-theme="cyber"] .ridebar,[data-theme="cyber"] .drvcard.me{ animation:none!important }
+  }
+
+  /* ══════════ 競速賽車：碳纖維・賽道紅・高速線（強化版）══════════ */
+  [data-theme="race"]{ --brand:#FF1801; --brand2:#FF7A00; --grad:linear-gradient(120deg,#FF1801,#FF7A00);
+    --bg:#0A0B0E; --card:#15171C; --glass:rgba(18,20,26,.86); --ink:#F6F7F9; --gray:#9AA0AC; --line:rgba(255,24,1,.34);
+    --idleBg:rgba(34,197,94,.16); --idleTx:#3BE06E; --busyBg:rgba(255,122,0,.18); --busyTx:#FF9A3D; --red:#FF1801;
+    --navbg:rgba(8,9,12,.97); --mapfilter:contrast(1.18) saturate(1.1) brightness(.9);
+    --shadow:0 10px 26px rgba(0,0,0,.65); --aibadge:linear-gradient(120deg,#FF1801,#FF7A00); }
+  @keyframes raceStreak{ 0%{ transform:translateX(-140%) skewX(-22deg) } 100%{ transform:translateX(260%) skewX(-22deg) } }
+  @keyframes raceBarPulse{ 0%,100%{ box-shadow:0 6px 18px rgba(0,0,0,.5), -3px 0 10px rgba(255,24,1,.5) } 50%{ box-shadow:0 6px 18px rgba(0,0,0,.5), -3px 0 18px rgba(255,24,1,.9) } }
+  /* 碳纖維編織＋紅光＋斜向賽車條紋 */
+  [data-theme="race"] body{ background:
+      linear-gradient(115deg, transparent 36%, rgba(255,255,255,.05) 36% 38%, transparent 38% 41%, rgba(255,24,1,.08) 41% 44%, transparent 44%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.25) 0 2px, transparent 2px 4px),
+      radial-gradient(130% 85% at 50% -14%, rgba(255,24,1,.22), transparent 56%), var(--bg); }
+  /* 兩側速度殘影（隧道視覺） */
+  [data-theme="race"] body::before{ content:""; position:fixed; inset:0; z-index:9993; pointer-events:none;
+      background:linear-gradient(90deg, rgba(255,24,1,.18), transparent 16%), linear-gradient(270deg, rgba(255,24,1,.18), transparent 16%); }
+  /* 高速線（3 道斜向快速掃過全畫面） */
+  #raceFx{ display:none; position:fixed; inset:0; z-index:9994; pointer-events:none; overflow:hidden; }
+  [data-theme="race"] #raceFx{ display:block; }
+  #raceFx .rf-streak{ position:absolute; top:-5%; height:110%; width:26%; mix-blend-mode:screen;
+      background:linear-gradient(90deg, transparent, rgba(255,255,255,.06) 58%, rgba(255,24,1,.30) 82%, rgba(255,122,0,.2) 93%, transparent); animation:raceStreak 1.6s linear infinite; }
+  #raceFx .rf-streak.r2{ animation-duration:2.2s; animation-delay:.5s; }
+  #raceFx .rf-streak.r3{ animation-duration:1.25s; animation-delay:1s; opacity:.7; }
+  /* 碳纖維面板（狀態列：脈動紅左條） */
+  [data-theme="race"] .block,[data-theme="race"] .minibox,[data-theme="race"] .drvcard,[data-theme="race"] .rescard,[data-theme="race"] .dock,[data-theme="race"] .sheet{ border:1px solid rgba(255,255,255,.08)!important; box-shadow:0 6px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05)!important; }
+  [data-theme="race"] .statepill{ border:1px solid rgba(255,255,255,.08)!important; border-left:4px solid #FF1801!important; animation:raceBarPulse 1.8s ease-in-out infinite; }
+  [data-theme="race"] .pagehead h1,[data-theme="race"] .statepill .nm,[data-theme="race"] .opickup{ font-style:italic; letter-spacing:.5px; text-shadow:0 0 9px rgba(255,24,1,.5); }
+  [data-theme="race"] .pagehead h1{ color:#fff; font-weight:900; -webkit-text-stroke:.5px rgba(255,24,1,.5); }
+  [data-theme="race"] .btn.join,[data-theme="race"] .btn.done{ background:linear-gradient(120deg,#FF1801,#FF7A00); color:#fff; text-transform:uppercase; letter-spacing:1.6px; font-style:italic; font-weight:900; box-shadow:0 6px 18px rgba(255,24,1,.5), inset 0 1px 0 rgba(255,255,255,.35); border:none; }
+  [data-theme="race"] .pill.idle{ box-shadow:0 0 8px rgba(59,224,110,.5); }
+  [data-theme="race"] .pill.busy{ box-shadow:0 0 8px rgba(255,122,0,.5); }
+  [data-theme="race"] .nav{ border-top:3px solid #FF1801; box-shadow:0 -3px 16px rgba(255,24,1,.25); }
+  [data-theme="race"] .navi.on{ color:#FF7A00; text-shadow:0 0 8px rgba(255,24,1,.5); }
+  [data-theme="race"] .ridebar{ box-shadow:0 0 16px rgba(255,24,1,.5); font-style:italic; letter-spacing:1px; }
+  [data-theme="race"] #resultToast{ background:linear-gradient(120deg,#1A1C22,#0F1116)!important; border:1px solid rgba(255,24,1,.65)!important; box-shadow:0 0 34px rgba(255,24,1,.5)!important; }
+  [data-theme="race"] #resultToast::before{ content:""; position:absolute; left:0; right:0; top:0; height:8px; border-radius:16px 16px 0 0; background:conic-gradient(#fff 0 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0/16px 16px; opacity:.95; }
+  [data-theme="race"] #resultToast #resultTxt{ color:#fff; font-style:italic; font-weight:900; text-shadow:0 0 10px rgba(255,24,1,.6); }
+  @media (prefers-reduced-motion: reduce){ [data-theme="race"] #raceFx .rf-streak,[data-theme="race"] .statepill{ animation:none!important } }
+  /* ══════════ 太空：景深星空・行星・星雲・流星（精緻版）══════════ */
+  [data-theme="space"]{ --brand:#6AA8FF; --brand2:#B388FF; --grad:linear-gradient(135deg,#3B82F6,#8B5CF6,#22D3EE);
+    --bg:#04050D; --card:#0B0F24; --glass:rgba(11,15,34,.82); --ink:#EAF0FF; --gray:#8B93B5; --line:rgba(130,160,255,.26);
+    --idleBg:rgba(45,212,191,.16); --idleTx:#5EEAD4; --busyBg:rgba(179,136,255,.18); --busyTx:#C4A6FF; --red:#FB7185;
+    --navbg:rgba(4,5,13,.97); --mapfilter:saturate(1.3) brightness(.88) contrast(1.08);
+    --shadow:0 12px 34px rgba(30,20,90,.55); --aibadge:linear-gradient(135deg,#3B82F6,#8B5CF6,#22D3EE); }
+  @keyframes spaceTwinkle{ 0%,100%{ opacity:.55 } 50%{ opacity:.9 } }
+  @keyframes spaceDrift{ from{ transform:translate(0,0) } to{ transform:translate(-3%,-4%) } }
+  @keyframes spaceDrift2{ from{ transform:translate(0,0) } to{ transform:translate(4%,3%) } }
+  @keyframes spaceShoot{ 0%{ transform:translate(-12vw,-12vh) rotate(26deg); opacity:0 } 4%{ opacity:1 } 12%{ opacity:1 } 17%{ transform:translate(120vw,120vh) rotate(26deg); opacity:0 } 100%{ opacity:0 } }
+  /* 多彩星雲輝光＋暗角 */
+  [data-theme="space"] body{ background:
+      radial-gradient(48% 38% at 16% 20%, rgba(59,130,246,.30), transparent 60%),
+      radial-gradient(52% 42% at 86% 80%, rgba(168,85,247,.26), transparent 60%),
+      radial-gradient(40% 32% at 74% 14%, rgba(34,211,238,.18), transparent 60%),
+      radial-gradient(62% 52% at 50% 50%, transparent 56%, rgba(2,3,10,.72) 100%), var(--bg); }
+  /* 太空塵：兩種大小微星蓋全畫面（含地圖），整層閃爍 */
+  [data-theme="space"] body::before{ content:""; position:fixed; inset:0; z-index:9994; pointer-events:none; opacity:.7;
+      background-image:
+        radial-gradient(1px 1px at 18px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 70px, rgba(255,255,255,.8), transparent),
+        radial-gradient(1.6px 1.6px at 160px 120px, #DCE8FF, transparent),
+        radial-gradient(1px 1px at 230px 50px, #fff, transparent),
+        radial-gradient(1.4px 1.4px at 300px 180px, rgba(200,220,255,.9), transparent),
+        radial-gradient(1px 1px at 60px 200px, rgba(255,255,255,.7), transparent);
+      background-size:260px 230px; animation:spaceTwinkle 5s ease-in-out infinite; }
+  /* 流星 */
+  [data-theme="space"] body::after{ content:""; position:fixed; top:0; left:0; width:170px; height:2px; z-index:9995; pointer-events:none; opacity:0;
+      background:linear-gradient(90deg, transparent, #fff, rgba(140,190,255,.7), transparent); filter:drop-shadow(0 0 7px #9cf); transform-origin:left center; animation:spaceShoot 9s ease-in infinite; }
+  /* 景深星空背幕＋行星（z:0 背幕，非地圖頁透出來） */
+  #spaceFx{ display:none; position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  [data-theme="space"] #spaceFx{ display:block; }
+  #spaceFx .sf-stars{ position:absolute; inset:-30%; }
+  #spaceFx .sf-s1{ background-image:radial-gradient(1px 1px at 40px 60px,#fff,transparent),radial-gradient(1px 1px at 180px 140px,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 300px 80px,#fff,transparent),radial-gradient(1px 1px at 120px 240px,rgba(220,230,255,.8),transparent); background-size:330px 300px; animation:spaceDrift 90s linear infinite alternate, spaceTwinkle 6s ease-in-out infinite; }
+  #spaceFx .sf-s2{ background-image:radial-gradient(1.6px 1.6px at 80px 40px,#fff,transparent),radial-gradient(1.6px 1.6px at 260px 180px,#cfe0ff,transparent),radial-gradient(1.4px 1.4px at 360px 300px,#fff,transparent); background-size:420px 380px; animation:spaceDrift2 60s linear infinite alternate, spaceTwinkle 4.5s ease-in-out infinite; }
+  #spaceFx .sf-s3{ background-image:radial-gradient(2.2px 2.2px at 140px 120px,#DCEBFF,transparent),radial-gradient(2px 2px at 420px 260px,#fff,transparent); background-size:560px 520px; animation:spaceDrift 40s linear infinite alternate, spaceTwinkle 3.6s ease-in-out infinite; }
+  /* 土星式行星：球體明暗＋大氣輝光＋光環 */
+  #spaceFx .sf-planet{ position:absolute; right:-46px; top:12%; width:158px; height:158px; border-radius:50%; opacity:.9;
+      background:radial-gradient(circle at 32% 28%, #7FB0FF, #3B5DB0 44%, #1B2A66 72%, #0A1240 100%);
+      box-shadow:inset -14px -12px 34px rgba(0,0,0,.65), inset 9px 7px 22px rgba(150,190,255,.28), 0 0 46px rgba(99,140,255,.4); }
+  #spaceFx .sf-planet::after{ content:""; position:absolute; left:-34%; top:40%; width:168%; height:46%; border-radius:50%; border:3px solid rgba(180,160,255,.4); transform:rotate(-24deg); box-shadow:0 0 12px rgba(180,160,255,.3); }
+  /* 星艦面板＋藍紫輝光 */
+  [data-theme="space"] .block,[data-theme="space"] .minibox,[data-theme="space"] .drvcard,[data-theme="space"] .rescard,[data-theme="space"] .dock,[data-theme="space"] .sheet,[data-theme="space"] .statepill{ border:1px solid rgba(130,160,255,.24)!important; box-shadow:0 6px 22px rgba(0,0,0,.55), 0 0 16px rgba(99,140,255,.12), inset 0 1px 0 rgba(255,255,255,.06)!important; }
+  [data-theme="space"] .pagehead h1,[data-theme="space"] .statepill .nm,[data-theme="space"] .opickup{ text-shadow:0 0 12px rgba(99,140,255,.6); }
+  [data-theme="space"] .pagehead h1{ color:#DCE8FF; }
+  [data-theme="space"] .btn.join,[data-theme="space"] .btn.done{ background:linear-gradient(135deg,#3B82F6,#8B5CF6); color:#fff; box-shadow:0 6px 20px rgba(99,140,255,.45), 0 0 14px rgba(168,85,247,.35); letter-spacing:1px; }
+  [data-theme="space"] .pill.idle{ box-shadow:0 0 8px rgba(94,234,212,.5); }
+  [data-theme="space"] .pill.busy{ box-shadow:0 0 8px rgba(196,166,255,.5); }
+  [data-theme="space"] .nav{ border-top:1px solid rgba(130,160,255,.32); box-shadow:0 -3px 18px rgba(99,140,255,.14); }
+  [data-theme="space"] .navi.on{ color:#A8C6FF; text-shadow:0 0 9px rgba(99,140,255,.55); }
+  [data-theme="space"] .ridebar{ box-shadow:0 0 18px rgba(99,140,255,.5); }
+  [data-theme="space"] #resultToast{ background:linear-gradient(135deg,#121A40,#0A0E22 62%)!important; border:1px solid rgba(130,160,255,.55)!important; box-shadow:0 0 34px rgba(99,140,255,.45), 0 0 20px rgba(168,85,247,.32)!important; }
+  [data-theme="space"] #resultToast #resultTxt{ color:#DCE8FF; text-shadow:0 0 11px rgba(99,140,255,.65); }
+  @media (prefers-reduced-motion: reduce){ [data-theme="space"] body::before,[data-theme="space"] body::after,[data-theme="space"] #spaceFx *{ animation:none!important } }
+  /* ══════════ 戰鬥機雷達：磷光綠・中心掃描・距離環（HUD）══════════ */
+  [data-theme="radar"]{ --brand:#00FF66; --brand2:#00E5A0; --grad:linear-gradient(135deg,#00FF66,#00E5A0);
+    --bg:#020A05; --card:#06160D; --glass:rgba(6,22,13,.84); --ink:#A6FFC8; --gray:#5FA67E; --line:rgba(0,255,102,.30);
+    --idleBg:rgba(0,255,102,.14); --idleTx:#3BFF9E; --busyBg:rgba(255,196,0,.16); --busyTx:#FFC400; --red:#FF4D4D;
+    --navbg:rgba(2,10,5,.96); --mapfilter:saturate(1.15) brightness(.85) contrast(1.12) hue-rotate(-6deg);
+    --shadow:0 0 26px rgba(0,255,102,.22); --aibadge:linear-gradient(135deg,#00FF66,#00E5A0); }
+  @keyframes radarSpin{ to{ transform:translate(-50%,-50%) rotate(360deg) } }
+  @keyframes radarBlip{ 0%{ transform:scale(.5); opacity:0 } 18%{ opacity:1 } 100%{ transform:scale(1.7); opacity:0 } }
+  /* 中心綠輝＋暗角底 */
+  [data-theme="radar"] body{ background:
+      radial-gradient(circle at 50% 48%, rgba(0,255,102,.07), transparent 42%),
+      radial-gradient(circle at 50% 50%, transparent 54%, rgba(0,0,0,.62) 100%), var(--bg); }
+  /* CRT 掃描線 */
+  [data-theme="radar"] body::before{ content:""; position:fixed; inset:0; z-index:9995; pointer-events:none; mix-blend-mode:screen; background:repeating-linear-gradient(0deg, rgba(0,255,102,.045) 0 1px, transparent 1px 3px); }
+  /* 雷達 HUD：距離環＋十字＋掃描光束＋中心點＋目標點（全部以畫面中心為原點） */
+  #radarFx{ display:none; position:fixed; inset:0; z-index:9993; pointer-events:none; overflow:hidden; }
+  [data-theme="radar"] body:has(#home.active) #radarFx{ display:block; }   /* 雷達掃描+HUD 只在首頁出現 */
+  #radarFx .r-grid{ position:absolute; left:50%; top:50%; width:160vmax; height:160vmax; transform:translate(-50%,-50%); border-radius:50%;
+      background:
+        repeating-radial-gradient(circle at center, rgba(0,255,102,.12) 0 1px, transparent 1px 7vmin),
+        linear-gradient(rgba(0,255,102,.16),rgba(0,255,102,.16)) 50% 0/1px 100% no-repeat,
+        linear-gradient(rgba(0,255,102,.16),rgba(0,255,102,.16)) 0 50%/100% 1px no-repeat; }
+  #radarFx .r-sweep{ position:absolute; left:50%; top:50%; width:160vmax; height:160vmax; transform:translate(-50%,-50%); border-radius:50%; mix-blend-mode:screen;
+      background:conic-gradient(from 0deg, rgba(0,255,120,0) 0deg, rgba(0,255,120,0) 250deg, rgba(0,255,120,.05) 305deg, rgba(0,255,120,.22) 350deg, rgba(140,255,180,.55) 360deg);
+      animation:radarSpin 4s linear infinite; }
+  #radarFx .r-core{ position:absolute; left:50%; top:50%; width:10px; height:10px; transform:translate(-50%,-50%); border-radius:50%; background:#CFFFE2; box-shadow:0 0 10px #00ff88,0 0 22px rgba(0,255,120,.6); }
+  #radarFx .r-blip{ position:absolute; width:8px; height:8px; border-radius:50%; background:#B6FFD0; box-shadow:0 0 9px #00ff88; animation:radarBlip 4s ease-out infinite; }
+  #radarFx .r-blip.b1{ left:33%; top:39%; animation-delay:1.1s; }
+  #radarFx .r-blip.b2{ left:63%; top:57%; animation-delay:2.5s; }
+  #radarFx .r-blip.b3{ left:55%; top:31%; animation-delay:3.4s; }
+  /* ── 座艙儀錶 HUD（隨雷達一起、只在首頁）── */
+  @keyframes radarBlink{ 0%,49%{ opacity:1 } 50%,100%{ opacity:.2 } }
+  /* 中心瞄準環（boresight）＋十字 */
+  #radarFx .r-reticle{ position:absolute; left:50%; top:50%; width:56px; height:56px; transform:translate(-50%,-50%); border:1.5px solid rgba(0,255,102,.55); border-radius:50%; box-shadow:0 0 9px rgba(0,255,102,.35), inset 0 0 9px rgba(0,255,102,.15); }
+  #radarFx .r-reticle::before,#radarFx .r-reticle::after{ content:""; position:absolute; background:rgba(0,255,102,.55); }
+  #radarFx .r-reticle::before{ left:50%; top:-10px; width:1.5px; height:76px; transform:translateX(-50%); }
+  #radarFx .r-reticle::after{ top:50%; left:-10px; height:1.5px; width:76px; transform:translateY(-50%); }
+  /* 四角 HUD 框 */
+  #radarFx .r-cnr{ position:absolute; width:26px; height:26px; border:2px solid rgba(0,255,102,.5); box-shadow:0 0 6px rgba(0,255,102,.25); }
+  #radarFx .r-cnr.tl{ top:74px; left:12px; border-right:none; border-bottom:none; }
+  #radarFx .r-cnr.tr{ top:74px; right:12px; border-left:none; border-bottom:none; }
+  #radarFx .r-cnr.bl{ bottom:80px; left:12px; border-right:none; border-top:none; }
+  #radarFx .r-cnr.br{ bottom:80px; right:12px; border-left:none; border-top:none; }
+  /* 左右刻度尺（空速／高度感） */
+  #radarFx .r-ladder{ position:absolute; top:32%; height:36%; width:13px; background:repeating-linear-gradient(0deg, rgba(0,255,102,.45) 0 2px, transparent 2px 13px); }
+  #radarFx .r-ladder.l{ left:14px; border-left:2px solid rgba(0,255,102,.5); }
+  #radarFx .r-ladder.r{ right:14px; border-right:2px solid rgba(0,255,102,.5); }
+  /* HUD 讀數（等寬綠字） */
+  #radarFx .r-hud{ position:absolute; font:700 10px/1.35 ui-monospace,"Consolas",monospace; letter-spacing:1px; color:rgba(120,255,180,.8); text-shadow:0 0 6px rgba(0,255,102,.55); }
+  #radarFx .r-hud.tl{ top:80px; left:20px; }
+  #radarFx .r-hud.bl{ bottom:86px; left:20px; }
+  #radarFx .r-hud.br{ bottom:86px; right:20px; text-align:right; }
+  #radarFx .r-hud .bk{ animation:radarBlink 1.1s steps(1,end) infinite; }
+  /* HUD 面板＋綠光 */
+  [data-theme="radar"] .block,[data-theme="radar"] .minibox,[data-theme="radar"] .drvcard,[data-theme="radar"] .rescard,[data-theme="radar"] .dock,[data-theme="radar"] .sheet,[data-theme="radar"] .statepill{ border:1px solid rgba(0,255,102,.28)!important; box-shadow:0 0 14px rgba(0,255,102,.12), inset 0 0 14px rgba(0,255,102,.04)!important; }
+  [data-theme="radar"] .minibox .n,[data-theme="radar"] .statepill .st{ font-family:ui-monospace,"Consolas",monospace; }
+  [data-theme="radar"] .pagehead h1,[data-theme="radar"] .statepill .nm,[data-theme="radar"] .opickup{ color:#B6FFD0; letter-spacing:1px; text-shadow:0 0 9px rgba(0,255,102,.55); }
+  [data-theme="radar"] .btn.join,[data-theme="radar"] .btn.done{ background:linear-gradient(135deg,#00C24E,#00E5A0); color:#021; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; box-shadow:0 0 16px rgba(0,255,102,.5), inset 0 1px 0 rgba(255,255,255,.3); border:1px solid rgba(0,255,102,.6); }
+  [data-theme="radar"] .pill{ border:1px solid currentColor; box-shadow:0 0 8px rgba(0,255,102,.3); }
+  [data-theme="radar"] .nav{ border-top:1px solid rgba(0,255,102,.4); box-shadow:0 -3px 16px rgba(0,255,102,.14); }
+  [data-theme="radar"] .navi.on{ color:#3BFF9E; text-shadow:0 0 8px rgba(0,255,102,.55); }
+  [data-theme="radar"] .ridebar{ box-shadow:0 0 16px rgba(0,255,102,.45); letter-spacing:1px; }
+  [data-theme="radar"] #resultToast{ background:linear-gradient(135deg,#06210F,#03130A 62%)!important; border:1px solid rgba(0,255,102,.6)!important; box-shadow:0 0 30px rgba(0,255,102,.4)!important; }
+  [data-theme="radar"] #resultToast #resultTxt{ color:#B6FFD0; text-shadow:0 0 10px rgba(0,255,102,.6); }
+  @media (prefers-reduced-motion: reduce){ [data-theme="radar"] #radarFx .r-sweep,[data-theme="radar"] #radarFx .r-blip,[data-theme="radar"] #radarFx .r-hud .bk{ animation:none!important } }
+  /* ══════════ 舊版：經典淡紫頂欄（重現舊首頁樣式）══════════ */
+  .minibox.leadbox{ display:flex; }   /* 班長統計格：所有主題都顯示 */
+  /* 舊版（共用版面）：紫色頂欄 + 深色動作列。淺色/深色差在下方 body 配色 */
+  [data-theme^="oldui"]{ --brand:#8B5CF6; --brand2:#A78BFA; --grad:linear-gradient(135deg,#A78BFA,#7C3AED);
+    --idleBg:rgba(124,92,255,.16); --idleTx:#A78BFA; --busyBg:rgba(251,191,36,.15); --busyTx:#FBBF24; --red:#FB7185;
+    --mapfilter:none; --aibadge:linear-gradient(135deg,#A78BFA,#7C3AED); }
+  /* 舊版深色（= 原本的舊版）*/
+  [data-theme="oldui"],[data-theme="oldui-dark"]{
+    --bg:#0E1424; --card:#172033; --glass:rgba(23,32,51,.92); --ink:#EAEEFF; --gray:#9AA3BD; --line:rgba(255,255,255,.08);
+    --navbg:#121A2C; --shadow:0 6px 20px rgba(0,0,0,.45); }
+  /* 舊版淺色（紫頂欄不變，body 改亮）*/
+  [data-theme="oldui-light"]{
+    --bg:#F6F8FA; --card:#FFF; --glass:rgba(255,255,255,.92); --ink:#1A1A2E; --gray:#8A94A6; --line:#EEF1F5;
+    --navbg:#FFF; --shadow:0 8px 24px rgba(0,0,0,.10); }
+  /* 首頁上半整片淡紫，蓋住地圖頂端；頂欄與動作列平鋪在紫色上 */
+  [data-theme^="oldui"] #home::before{ content:""; position:absolute; top:0; left:0; right:0; height:calc(190px + env(safe-area-inset-top)); z-index:1; pointer-events:none; background:linear-gradient(165deg,#A78BFA,#8B5CF6); box-shadow:0 8px 22px rgba(124,58,237,.4); }
+  /* 頂欄：透明平鋪、白字、名稱自成一行 + 統計列(分隔線) */
+  [data-theme^="oldui"] .topbar{ top:0; left:0; right:0; padding:calc(8px + env(safe-area-inset-top)) 14px 6px; flex-wrap:wrap; gap:4px 0; background:transparent; }
+  [data-theme^="oldui"] .statepill{ flex:1 1 100%; background:transparent; border:none; box-shadow:none; backdrop-filter:none; border-radius:0; padding:0 0 4px; }
+  [data-theme^="oldui"] .statepill .av{ display:none; }
+  [data-theme^="oldui"] .statepill .nm{ color:#fff; font-size:calc(21px * var(--sbs,1)); }
+  [data-theme^="oldui"] .statepill .st{ color:rgba(255,255,255,.92); }
+  [data-theme^="oldui"] .statepill > div:last-child{ display:none; }   /* 隱藏右側「下線」小鈕，跟舊版一樣只剩名字 */
+  [data-theme^="oldui"] .minibox{ flex:1; background:transparent; border:none; border-right:1px solid rgba(255,255,255,.28); border-radius:0; box-shadow:none; backdrop-filter:none; min-width:0; padding:2px 6px; }
+  [data-theme^="oldui"] .minibox:last-child{ border-right:none; }
+  [data-theme^="oldui"] .minibox .n{ color:#fff; }
+  [data-theme^="oldui"] .minibox .l{ color:rgba(255,255,255,.85); }
+  [data-theme^="oldui"] .minibox.leadbox{ display:flex; }
+  [data-theme^="oldui"] .leadbox .n{ font-size:13px; }
+  /* 動作列：移到上方紫色區、深色卡 */
+  [data-theme^="oldui"] .dock{ top:calc(138px + env(safe-area-inset-top)); bottom:auto; left:10px; right:10px; background:rgba(34,40,56,.97); border:1px solid rgba(255,255,255,.06); box-shadow:0 10px 24px rgba(0,0,0,.45); }
+  [data-theme^="oldui"] .lockbtn{ top:calc(196px + env(safe-area-inset-top)); }
+  /* 舊版動作列：框與 icon 縮小一點 */
+  [data-theme^="oldui"] .dock{ padding:9px 8px; gap:4px; }
+  /* #1 oldui：dock 移到頂部 → 無線電/模擬鈕順移到 dock 下方，避免重疊 */
+  [data-theme^="oldui"] .leadbtn{ top:calc(215px + env(safe-area-inset-top)); }
+  [data-theme^="oldui"] .demobtn{ top:calc(287px + env(safe-area-inset-top)); }
+  [data-theme^="oldui"] .act .ico{ width:42px; height:42px; border-radius:13px; font-size:18px; }
+  [data-theme^="oldui"] .act .t{ font-size:11px; color:rgba(255,255,255,.92); }   /* 動作列在深色 dock 上,字一律亮色（修舊版淺色看不到）*/
+  [data-theme^="oldui"] .act .ico{ color:#fff; }                                    /* icon 也亮色 */
+  [data-theme^="oldui"] .dock{ top:calc(138px + env(safe-area-inset-top)); min-height:104px; padding:14px 12px; gap:6px; }
+  [data-theme^="oldui"] .act .ico{ width:56px; height:56px; border-radius:18px; font-size:24px; }
+  [data-theme^="oldui"] .act .t{ font-size:14.5px; color:rgba(255,255,255,.92); }
+  [data-theme^="oldui"] .lockbtn,
+  [data-theme^="oldui"] .leadbtn{ top:calc(270px + env(safe-area-inset-top)); }
+  [data-theme^="oldui"] .demobtn{ top:calc(342px + env(safe-area-inset-top)); }
+  [data-theme^="oldui"] #homePending{ top:calc(348px + env(safe-area-inset-top)); max-height:calc(100dvh - 440px)!important; }
+  [data-theme^="oldui"] #demoBtn{ display:none !important; }   /* #16 舊版不留「模擬LINE叫車」按鈕 */
+
+  /* ══ 賽博朋克 · 更狂模式：整片故障雜訊＋更快掃描＋更刺霓虹 ══ */
+  @keyframes cyberNoiseJit{ 0%{transform:translate(0,0)} 10%{transform:translate(-4%,3%)} 20%{transform:translate(3%,-5%)} 30%{transform:translate(-5%,4%)} 40%{transform:translate(4%,-3%)} 50%{transform:translate(-3%,5%)} 60%{transform:translate(5%,-4%)} 70%{transform:translate(-4%,-3%)} 80%{transform:translate(3%,4%)} 90%{transform:translate(-5%,-5%)} 100%{transform:translate(0,0)} }
+  @keyframes cyberStatic{ 0%,100%{opacity:.05} 50%{opacity:.12} }
+  @keyframes cyberBurst{ 0%,92%,100%{opacity:0; transform:translateX(0)} 93%{opacity:.55; transform:translateX(-5px)} 95%{opacity:.32; transform:translateX(6px)} 97%{opacity:.6; transform:translateX(-4px)} 98%{opacity:0} }
+  @keyframes cyberScanMove{ to{ transform:translateY(3px) } }
+  /* 整片電視故障雜訊（screen 混色，蓋住全畫面含 UI） */
+  [data-theme="cyber"] html::before{ content:""; position:fixed; top:-15%; left:-15%; width:130%; height:130%; z-index:9996; pointer-events:none; mix-blend-mode:screen;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:170px 170px; opacity:.08; animation:cyberNoiseJit .55s steps(2,end) infinite, cyberStatic 2.4s ease-in-out infinite; }
+  /* 週期性 RGB 故障橫帶（每 ~5.5 秒抽一下） */
+  [data-theme="cyber"] html::after{ content:""; position:fixed; inset:0; z-index:9995; pointer-events:none; mix-blend-mode:screen; opacity:0;
+    background:repeating-linear-gradient(0deg, rgba(0,240,255,.12) 0 2px, transparent 2px 5px, rgba(255,18,89,.12) 5px 7px, transparent 7px 13px);
+    animation:cyberBurst 5.5s steps(1,end) infinite; }
+  /* 掃描更快、光帶更亮更高；掃描線會動（CRT 感） */
+  [data-theme="cyber"] body::after{ height:150px; animation-duration:2.6s; background:linear-gradient(180deg, transparent, rgba(0,240,255,.22) 45%, rgba(255,18,89,.20) 57%, transparent); }
+  [data-theme="cyber"] body::before{ animation:cyberScanMove .5s steps(2,end) infinite; }
+  /* 背景網格＋地平線更亮（霓虹更刺） */
+  [data-theme="cyber"] body{ background:
+      linear-gradient(rgba(0,240,255,.08) 1px, transparent 1px) 0 0/100% 38px,
+      linear-gradient(90deg, rgba(255,18,89,.08) 1px, transparent 1px) 0 0/38px 100%,
+      radial-gradient(120% 64% at 50% 119%, rgba(255,18,89,.44), rgba(185,140,255,.16) 38%, transparent 66%),
+      var(--bg)!important; }
+  [data-theme="cyber"] .pagehead h1,[data-theme="cyber"] .opickup{ color:#9BF6FF!important; }
+  /* 流光邊框更快更亮 */
+  @supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)){
+    [data-theme="cyber"] .statepill::after,[data-theme="cyber"] .ridebar::after,[data-theme="cyber"] #resultToast::after{ inset:-2px; padding:2px; animation-duration:2.2s; filter:drop-shadow(0 0 6px rgba(0,240,255,.5)); }
+  }
+  [data-theme="cyber"] .btn.join,[data-theme="cyber"] .btn.done{ animation:cyberGrad 2.2s linear infinite, cyberPulse 1.5s ease-in-out infinite; }
+  /* 減少動態：把更狂的雜訊/掃描全關 */
+  @media (prefers-reduced-motion: reduce){
+    [data-theme="cyber"] html::before,[data-theme="cyber"] html::after,[data-theme="cyber"] body::before{ animation:none!important }
+    [data-theme="cyber"] html::after{ opacity:0!important }
+  }
+
+  html,body{ height:100%; background:var(--navbg); }
+  body{ font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; max-width:480px; margin:0 auto; height:100dvh; overflow:hidden; position:relative; }
+  .screen{ flex:1; min-height:0; overflow-y:auto; display:none; position:relative; }
+  .screen.active{ display:block; }
+  .screen::-webkit-scrollbar{ display:none; }
+
+  #home{ overflow:hidden; }
+  .map{ position:absolute; inset:0; width:100%; height:100%; border:0; filter:var(--mapfilter); z-index:0; }
+  .topbar{ position:absolute; top:calc(12px + env(safe-area-inset-top)); left:14px; right:14px; display:flex; gap:8px; z-index:3; align-items:flex-start; }   /* topbarfit:小格不被撐高 */
+  #home .dock, #home .lockbtn, #home .leadbtn, #home .demobtn, #home #homePending{ margin-top:var(--topshift,0px); }   /* 文字大小放大狀態列時 JS 設 --topshift 讓整排按鈕往下、不被撞 */
+  .statepill{ flex:1 1 auto; min-width:0; background:var(--glass); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:16px; padding:10px 12px; display:flex; align-items:center; gap:9px; box-shadow:var(--shadow); }
+  .statepill .av{ width:42px; height:42px; border-radius:13px; background:var(--grad); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+  .statepill .av+div{ min-width:0; }
+  .statepill .nm{ font-size:calc(15.5px * var(--sbs,1)); font-weight:900; color:var(--ink); line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .statepill .st{ font-size:calc(16px * var(--sbs,1)); font-weight:900; color:var(--brand2); display:flex; align-items:center; gap:7px; line-height:1.12; margin-top:2px; }
+  .statepill .st .dot{ width:12px; height:12px; border-radius:50%; background:var(--idleTx); box-shadow:0 0 0 3px rgba(6,193,103,.14); flex-shrink:0; }
+  .minibox{ background:var(--glass); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:16px; padding:8px 8px; text-align:center; box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:center; min-width:44px; }
+  .minibox .n{ font-size:calc(17px * var(--sbs,1)); font-weight:800; color:var(--brand2); line-height:1; }
+  .minibox .l{ font-size:calc(10px * var(--sbs,1)); color:var(--gray); margin-top:3px; }
+  .minibox.leadbox{ min-width:62px; }
+  .minibox.leadbox .n{ max-width:72px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mepin{ position:absolute; top:46%; left:50%; transform:translate(-50%,-50%); z-index:2; }
+  .mepin .ring{ width:26px; height:26px; border-radius:50%; background:var(--brand); border:4px solid #fff; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+  .mepin .pulse{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:26px; height:26px; border-radius:50%; background:var(--brand); opacity:.4; animation:pulse 2s ease-out infinite; }
+  @keyframes pulse{ 0%{transform:translate(-50%,-50%) scale(1);opacity:.5} 100%{transform:translate(-50%,-50%) scale(3.5);opacity:0} }
+
+  .dock{ position:absolute; left:14px; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); background:var(--glass); backdrop-filter:blur(16px); border:1px solid var(--line); border-radius:24px; padding:14px 12px; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; z-index:3; box-shadow:var(--shadow); }
+  .act{ display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; }
+  .act .ico{ width:52px; height:52px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:23px; background:var(--idleBg); position:relative; }
+  .act .ico.g{ background:var(--grad); color:#fff; }
+  .act .t{ font-size:12px; font-weight:700; color:var(--ink); }
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) #home .dock{ top:calc(130px + env(safe-area-inset-top)); bottom:auto; min-height:116px; padding:16px 12px; align-items:center; }
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) .act .ico{ width:69px; height:69px; border-radius:22px; font-size:31px; }
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) .act .t{ font-size:16px; }
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) #home .lockbtn,
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) #home .leadbtn{ top:calc(272px + env(safe-area-inset-top)); }
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) #home .demobtn{ top:calc(344px + env(safe-area-inset-top)); }
+  html:not([data-theme^="oldui"]):not([data-theme^="dispatcher"]) #home #homePending{ top:calc(352px + env(safe-area-inset-top)); max-height:calc(100dvh - 444px); }
+  [data-theme^="dispatcher"] #home .dock{ top:calc(130px + env(safe-area-inset-top)); bottom:auto; min-height:122px; padding:16px 12px; align-items:center; z-index:34; border:2px solid var(--brand2); }
+  [data-theme^="dispatcher"] .act .ico{ width:72px; height:72px; border-radius:22px; font-size:32px; }
+  [data-theme^="dispatcher"] .act .t{ font-size:16.5px; font-weight:900; }
+  [data-theme^="dispatcher"] #home .lockbtn{ display:none !important; }
+  [data-theme^="dispatcher"] #home .leadbtn{ top:calc(298px + env(safe-area-inset-top)); z-index:33; }   /* #2 往上移，別遮到派車單(homePending 390px) */
+  [data-theme^="dispatcher"] #home .demobtn{ top:calc(422px + env(safe-area-inset-top)); }
+  /* #1 頂部四塊(狀態/班長/空車/我的序)整合成單一大卡片(所有主題共用),字放大 */
+  #home .topbar{ gap:0; flex-wrap:nowrap; background:var(--glass); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:3px; align-items:stretch; overflow:hidden; }
+  #home .topbar > .statepill{ flex:1 1 auto; padding:7px 11px; }
+  #home .topbar > .statepill, #home .topbar > .minibox{ background:transparent!important; border:none!important; box-shadow:none!important; backdrop-filter:none!important; border-radius:0!important; }
+  #home .topbar > .statepill::after, #home .topbar > .minibox::after{ display:none!important; }   /* 內層去掉各自的發光邊框,只留外層大卡片 */
+  #home .topbar > .minibox{ border-left:1.5px solid var(--line)!important; padding:6px 9px; }
+  #home .topbar .statepill .av{ width:46px; height:46px; font-size:25px; }
+  #home .topbar .statepill .nm{ font-size:calc(18.5px * var(--sbs,1)); }
+  #home .topbar .statepill .st{ font-size:calc(17px * var(--sbs,1)); white-space:nowrap; }
+  #home .topbar .minibox .n{ font-size:calc(22px * var(--sbs,1)); line-height:1.08; }
+  #home .topbar .minibox .l{ font-size:calc(12px * var(--sbs,1)); margin-top:3px; }
+  [data-theme^="dispatcher"] #home #homePending{ left:14px !important; right:14px !important; top:calc(390px + env(safe-area-inset-top)) !important; z-index:25; max-height:calc(100dvh - 482px) !important; }
+  [data-theme^="dispatcher"] #home #homePending .block{ margin-left:0 !important; margin-right:0 !important; }
+  .act.off{ opacity:.32; pointer-events:none; filter:grayscale(1); }
+  .act.lit .ico{ background:var(--grad); color:#fff; box-shadow:0 0 16px rgba(124,58,237,.55); animation:carryPulse 1.4s ease-in-out infinite; }
+  #mountBtn .ico{ font-size:36px; font-weight:900; }
+  #mountBtn .t{ font-size:17px; font-weight:900; }
+  #mountBtn.mount-on .ico{ background:linear-gradient(135deg,#FF8A00,#FF4757); color:#fff; border:3px solid rgba(255,255,255,.9); box-shadow:0 0 0 4px rgba(255,71,87,.18),0 8px 18px rgba(255,71,87,.36); }
+  #mountBtn.mount-on .t{ color:#FF4757; text-shadow:0 1px 8px rgba(255,71,87,.24); }
+  #mountBtn.mount-off .ico{ background:linear-gradient(135deg,#06C167,#22C55E); color:#fff; border:3px solid rgba(255,255,255,.9); box-shadow:0 0 0 4px rgba(6,193,103,.18),0 8px 18px rgba(6,193,103,.34); }
+  #mountBtn.mount-off .t{ color:#04A857; text-shadow:0 1px 8px rgba(6,193,103,.24); }
+  @keyframes carryPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.08); } }
+  .badge-dot{ position:absolute; top:-3px; right:-3px; background:var(--red); color:#fff; font-size:10px; font-weight:800; min-width:18px; height:18px; border-radius:100px; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+
+  .sheet{ position:fixed; left:0; right:0; bottom:calc(74px + env(safe-area-inset-bottom)); background:var(--card); border-radius:28px 28px 0 0; padding:22px 20px 22px; box-shadow:0 -14px 50px rgba(0,0,0,.3); transform:translateY(calc(100% + 90px)); transition:transform .42s cubic-bezier(.2,.9,.3,1.25); z-index:45; }
+  .sheet.show{ transform:translateY(0); }
+  .sheetMin{ position:absolute; top:12px; right:16px; background:none; border:none; color:var(--gray); font-size:14px; font-weight:800; cursor:pointer; padding:4px 8px; z-index:2; }
+  .minibar{ }
+  #miniBar{ position:absolute; left:12px; right:12px; bottom:calc(104px + env(safe-area-inset-bottom)); z-index:44; display:none; align-items:center; gap:10px; background:var(--glass); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:14px; padding:11px 16px; box-shadow:var(--shadow); font-size:14px; font-weight:800; color:var(--ink); cursor:pointer; }
+  #miniBar.show{ display:flex; }
+  #miniBar.ride{ border-color:var(--idleTx); }
+  #miniBar.newo{ border-color:var(--brand); animation:miniGlow 1.3s ease-in-out infinite; }
+  /* 報名結束通知（中上方橫幅，點一下關閉，幾秒後自動消失） */
+  #resultToast{ position:fixed; left:12px; right:12px; top:calc(70px + env(safe-area-inset-top)); z-index:60; display:none; text-align:center; background:linear-gradient(135deg,#7C3AED,#4F46E5); color:#fff; border-radius:16px; padding:15px 18px; box-shadow:0 10px 30px rgba(124,58,237,.5); cursor:pointer; animation:resultPop .35s ease; }
+  #resultToast.show{ display:block; }
+  #resultToast #resultTxt{ font-size:18px; font-weight:900; line-height:1.45; }
+  #resultToast .rsub{ font-size:11px; opacity:.85; margin-top:7px; }
+  /* 跳錶「自動回程」慶祝彈窗 */
+  #meterToast{ position:fixed; left:12px; right:12px; top:calc(70px + env(safe-area-inset-top)); z-index:70; display:none; text-align:center;
+    background:linear-gradient(135deg,#06C167,#0a9d57); color:#fff; border-radius:18px; padding:18px 18px 16px; cursor:pointer;
+    box-shadow:0 14px 44px rgba(6,193,103,.55); animation:meterPop .5s cubic-bezier(.2,1.3,.4,1); overflow:hidden; }
+  #meterToast.show{ display:block; }
+  #meterToast::before{ content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% -25%, rgba(255,255,255,.4), transparent 60%); pointer-events:none; }
+  #meterToast .mt-row{ display:flex; align-items:center; justify-content:center; gap:9px; position:relative; }
+  #meterToast .mt-ic{ font-size:27px; display:inline-block; animation:meterSpin 1.1s cubic-bezier(.2,1.3,.4,1); }
+  #meterToast .mt-ttl{ font-size:24px; font-weight:900; letter-spacing:3px; }
+  #meterToast .mt-fare{ font-size:36px; font-weight:900; margin-top:4px; line-height:1.05; text-shadow:0 2px 10px rgba(0,0,0,.22); position:relative; }
+  #meterToast .mt-sub{ font-size:13px; opacity:.96; margin-top:6px; position:relative; }
+  #meterToast .mt-tag{ display:inline-block; margin-top:11px; font-size:11px; font-weight:800; letter-spacing:1px; background:rgba(255,255,255,.22); border-radius:20px; padding:4px 13px; position:relative; }
+  @keyframes meterPop{ 0%{ transform:translateY(-26px) scale(.88); opacity:0 } 100%{ transform:translateY(0) scale(1); opacity:1 } }
+  @keyframes meterSpin{ 0%{ transform:rotate(-200deg) scale(.4); opacity:0 } 100%{ transform:rotate(0) scale(1); opacity:1 } }
+  #meterToast.pickup{ background:linear-gradient(135deg,#2b6cb0,#1e4f86); box-shadow:0 14px 44px rgba(43,108,176,.55); }
+  @keyframes resultPop{ 0%{ transform:translateY(-14px); opacity:0; } 100%{ transform:translateY(0); opacity:1; } }
+  @keyframes miniGlow{ 0%,100%{ box-shadow:0 0 0 rgba(124,58,237,0) } 50%{ box-shadow:0 0 16px rgba(124,58,237,.5) } }
+  .grab{ width:42px; height:5px; border-radius:100px; background:var(--line); margin:0 auto 16px; }
+  .padmask{ position:absolute; inset:0; background:rgba(0,0,0,.45); opacity:0; pointer-events:none; transition:opacity .3s; z-index:48; }
+  .padmask.show{ opacity:1; pointer-events:auto; }
+  .padsheet{ z-index:50; bottom:0; padding-bottom:calc(22px + env(safe-area-inset-bottom)); }
+  .keypad{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .key{ padding:16px 0; border:1px solid var(--line); border-radius:16px; background:var(--bg); color:var(--ink); font-size:24px; font-weight:800; font-family:inherit; cursor:pointer; }
+  .key:active{ background:var(--idleBg); }
+  .key.kdim{ font-size:16px; color:var(--gray); }
+  .aibadge{ display:inline-flex; align-items:center; gap:6px; background:var(--aibadge); color:#fff; font-size:12.5px; font-weight:800; padding:6px 13px; border-radius:100px; margin-bottom:14px; }
+  .ridebar{ background:var(--grad); color:#fff; padding:14px 18px; border-radius:14px; font-size:15px; font-weight:800; margin-bottom:16px; }
+  .olabel{ font-size:11.5px; color:var(--gray); font-weight:700; letter-spacing:.4px; }
+  .opickup{ font-size:26px; font-weight:900; color:var(--ink); margin:4px 0 6px; }
+  .odest{ font-size:15px; color:var(--gray); margin-bottom:6px; }
+  .ophone{ display:flex; align-items:center; justify-content:space-between; background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:13px 16px; margin:14px 0 18px; text-decoration:none; }
+  .ophone .pn{ font-size:17px; font-weight:800; color:var(--ink); }
+  .ophone .ci{ width:42px; height:42px; border-radius:50%; background:var(--grad); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .obtns{ display:grid; gap:12px; }
+  .obtns.two{ grid-template-columns:1fr 1.7fr; }
+  .obtns.three{ grid-template-columns:1fr 1fr; }
+  .obtns.one{ grid-template-columns:1fr; }
+  .btn{ padding:16px; border:none; border-radius:16px; font-size:16px; font-weight:800; font-family:inherit; cursor:pointer; }
+  .btn.skip{ background:transparent; color:var(--red); border:1.5px solid var(--line); }
+  .btn.join{ background:var(--grad); color:#fff; box-shadow:0 10px 26px rgba(0,0,0,.18); }
+  .btn.done{ background:var(--grad); color:#fff; }
+  .btn.warn{ background:var(--busyBg); color:var(--busyTx); }
+  .btn.ghost{ background:transparent; color:var(--gray); border:1.5px solid var(--line); }
+  .queuehint{ text-align:center; font-size:12.5px; color:var(--gray); margin-top:12px; }
+  .queuehint b{ color:var(--brand2); }
+  /* ── 書籤工作卡：載客卡放大 + 「① 載客 / ② 背娃娃」切換 ── */
+  .workwrap{ border:3px solid var(--brand); border-radius:20px; padding:12px 14px 16px; background:var(--card); box-shadow:0 12px 34px rgba(6,193,103,.24); }
+  .worktabs{ display:flex; gap:8px; margin-bottom:14px; }
+  .worktab{ flex:1; text-align:center; padding:11px 6px; border-radius:13px; font-weight:900; font-size:16px; cursor:pointer; border:2px solid var(--line); background:var(--bg); color:var(--gray); line-height:1.2; user-select:none; }
+  .worktab.on{ border-color:var(--brand); background:var(--card); color:var(--ink); box-shadow:0 5px 16px rgba(6,193,103,.24); }
+  .worktab.on.t2{ border-color:var(--brand2); box-shadow:0 5px 16px rgba(99,102,241,.22); }
+  .worktab small{ display:block; font-size:11.5px; font-weight:700; opacity:.7; margin-top:3px; }
+  .worktab .dot2{ display:inline-block; min-width:18px; height:18px; line-height:18px; padding:0 5px; border-radius:99px; background:var(--brand2); color:#fff; font-size:11px; font-weight:900; margin-left:5px; vertical-align:middle; }
+  .acceptBig{ border:3px solid var(--brand); border-radius:20px; padding:16px 16px 14px; background:var(--card); box-shadow:0 12px 34px rgba(6,193,103,.28); }
+  .acceptBig .opickup{ font-size:32px; }
+  .acceptBig .btn.join{ padding:22px 14px; font-size:21px; animation:acceptPulse 1.5s ease-in-out infinite; }
+  .workwrap .opickup{ font-size:31px; }
+  @keyframes acceptPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.035); } }
+  @media (prefers-reduced-motion: reduce){ .acceptBig .btn.join{ animation:none; } }
+  .locknote{ background:#fff3cd; color:#7a5b00; border:2px solid #ffc107; border-radius:13px; padding:14px; text-align:center; font-weight:800; font-size:15.5px; line-height:1.55; }
+  .nextempty{ text-align:center; color:var(--gray); padding:30px 10px; font-size:15px; font-weight:600; line-height:1.6; }
+  .lovecar{ background:#fdecef; color:#a4133c; border:2px solid #ff8fa3; border-radius:11px; padding:11px 13px; margin:8px 0; font-weight:800; font-size:15px; text-align:center; }
+  .waiting{ text-align:center; padding:8px 0 4px; color:var(--brand2); font-weight:800; }
+
+  .pagehead{ padding:18px 20px 12px; }
+  .pagehead h1{ font-size:24px; font-weight:900; color:var(--ink); }
+  .pagehead .sub{ font-size:13px; color:var(--gray); margin-top:3px; }
+  .drvcard{ background:var(--card); margin:0 14px 11px; border-radius:18px; padding:15px 16px; display:flex; align-items:center; justify-content:space-between; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .drvcard.me{ outline:2px solid var(--brand); }
+  .drvcard .l{ display:flex; align-items:center; gap:11px; }
+  .drvcard .l .em{ width:42px; height:42px; border-radius:14px; background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .drvcard .l .nm{ font-size:16px; font-weight:800; color:var(--ink); }
+  .drvcard .l .pl{ font-size:12px; color:var(--gray); margin-top:1px; }
+  .pill{ font-size:12.5px; font-weight:800; padding:5px 12px; border-radius:100px; }
+  .pill.idle{ background:rgba(37,99,235,.14); color:#2563EB; }   /* 排班→藍 */
+  .pill.busy{ background:rgba(6,193,103,.14); color:#06C167; }   /* 出車→綠 */
+  .pill.comp{ background:rgba(249,115,22,.14); color:#F97316; }   /* 空車→橘 */
+  .pill.carry{ background:rgba(124,58,237,.16); color:#7C3AED; }
+  .pill.paused{ background:rgba(138,148,166,.18); color:var(--gray); }
+  .pill.rush{ background:var(--red); color:#fff; }  /* 衝趟中：醒目紅 */
+
+  .tabs2{ display:flex; gap:8px; padding:0 14px 14px; }
+  .tab2{ flex:1; text-align:center; padding:11px; border-radius:14px; font-size:14px; font-weight:800; background:var(--card); border:1px solid var(--line); color:var(--gray); cursor:pointer; }
+  .tab2.on{ background:var(--grad); color:#fff; border-color:transparent; }
+  .rescard{ background:var(--card); margin:0 14px 12px; border-radius:18px; overflow:hidden; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .rescard .top{ background:var(--idleBg); padding:11px 16px; font-size:14px; font-weight:800; color:var(--idleTx); display:flex; justify-content:space-between; align-items:center; }
+  .rescard .bd{ padding:14px 16px; }
+  .rescard .bd .row{ font-size:14.5px; color:var(--ink); margin-bottom:5px; }
+  .rescard .bd .row b{ color:var(--gray); font-weight:600; }
+  .addbtn{ margin:4px 14px 16px; padding:15px; border-radius:16px; background:var(--grad); color:#fff; text-align:center; font-size:16px; font-weight:800; cursor:pointer; box-shadow:var(--shadow); }
+  .rl{ display:block; font-size:12.5px; color:var(--gray); font-weight:700; margin:11px 2px 5px; }
+  .ri{ width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:13px 14px; font-size:16px; font-family:inherit; outline:none; box-sizing:border-box; }
+  .ri:focus{ border-color:var(--brand2); }
+
+  .profhead{ padding:26px 22px 24px; background:var(--grad); color:#fff; }
+  .profhead .pa{ display:flex; align-items:center; gap:14px; }
+  .profhead .pa .av{ width:60px; height:60px; border-radius:18px; background:rgba(255,255,255,.24); display:flex; align-items:center; justify-content:center; font-size:30px; }
+  .profhead .pn{ font-size:21px; font-weight:900; }
+  .profhead .pp{ font-size:14px; opacity:.92; margin-top:3px; }
+  .statgrid{ margin:-18px 14px 0; background:var(--card); border-radius:20px; padding:18px; display:grid; grid-template-columns:1fr 1fr; gap:16px 10px; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .sg{ text-align:center; }
+  .sg .n{ font-size:24px; font-weight:900; color:var(--brand2); }
+  .sg .l{ font-size:12px; color:var(--gray); margin-top:3px; }
+  .block{ background:var(--card); margin:14px 14px 0; border-radius:18px; padding:4px; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .li{ display:flex; align-items:center; justify-content:space-between; padding:15px 16px; }
+  .li + .li{ border-top:1px solid var(--line); }
+  .li .lt{ font-size:15px; color:var(--ink); font-weight:700; }
+  .li .rt{ font-size:14px; color:var(--gray); }
+  .li .rt.act{ color:var(--brand2); font-weight:800; }
+  .switch{ width:46px; height:27px; border-radius:100px; background:var(--grad); position:relative; }
+  .switch::after{ content:""; position:absolute; right:3px; top:3px; width:21px; height:21px; border-radius:50%; background:#fff; transition:.18s; }
+  .switch.off{ background:var(--line); }                 /* #17 關閉狀態 */
+  .switch.off::after{ right:auto; left:3px; }
+  .tonegrid{ display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:0 16px 15px; }
+  .tonebtn{ height:42px; border-radius:12px; border:2px solid var(--line); background:var(--bg); color:var(--ink); font-size:16px; font-weight:900; font-family:inherit; cursor:pointer; }
+  .tonebtn.on{ border-color:var(--brand2); color:#fff; background:var(--grad); box-shadow:0 8px 18px rgba(37,99,235,.22); }
+  .themepick{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px 14px; }
+  .themepick .tp{ flex:1 1 calc(50% - 4px); }
+  .tp{ flex:1; padding:10px; border-radius:13px; font-size:13px; font-weight:800; text-align:center; cursor:pointer; border:2px solid var(--line); color:var(--gray); background:var(--card); }
+  .tp.on{ border-color:var(--brand); color:var(--brand2); }
+
+  .nav{ height:calc(74px + env(safe-area-inset-bottom)); background:var(--navbg); backdrop-filter:blur(16px); border-top:1px solid var(--line); display:flex; flex-shrink:0; padding-bottom:calc(6px + env(safe-area-inset-bottom)); }
+  .navi{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; color:var(--gray); }
+  .navi.on{ color:var(--brand); }
+  .navi .ni{ font-size:22px; position:relative; }
+  .navi .nt{ font-size:13px; font-weight:700; }
+  .demobtn{ position:absolute; top:calc(156px + env(safe-area-inset-top)); left:14px; background:var(--aibadge); color:#fff; border:none; border-radius:100px; padding:9px 14px; font-size:12px; font-weight:800; font-family:inherit; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.3); z-index:25; }
+  .leadbtn{ position:absolute; top:calc(74px + env(safe-area-inset-top)); left:14px; background:var(--grad); color:#fff; border:none; border-radius:100px; padding:20px 36px; font-size:22px; font-weight:900; font-family:inherit; cursor:pointer; box-shadow:0 12px 32px rgba(0,0,0,.45); z-index:25; display:flex; align-items:center; gap:10px; }
+  div#map.map{ filter:none; z-index:0; }   /* filter:none 不套主題反相濾鏡；z-index:0 讓 #map 自成堆疊層，把 Leaflet 內部高 z-index(圖層/控制項 200~1000)關在地圖層內，不蓋上方狀態列/攔馬鈕/鎖定鈕 */
+  /* Leaflet 控制項(縮放/著作權)保險再壓低，確保永遠在 App UI 之下 */
+  #map .leaflet-top, #map .leaflet-bottom{ z-index:2 !important; }
+  .lockbtn{ position:absolute; top:calc(74px + env(safe-area-inset-top)); right:14px; background:var(--glass); backdrop-filter:blur(10px); color:var(--ink); border:1px solid var(--line); border-radius:100px; padding:9px 14px; font-size:12px; font-weight:800; font-family:inherit; cursor:pointer; box-shadow:var(--shadow); z-index:25; display:none; }
+  .lockbtn.on{ background:var(--grad); color:#fff; border-color:transparent; }
+  /* ── 溢單池 ── */
+  .ovcard{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px 16px 14px; margin-bottom:12px; box-shadow:var(--shadow); }
+  .ovsection{ margin:0 14px 16px; }
+  .ovhead{ display:flex; justify-content:space-between; align-items:center; margin:6px 2px 10px; color:var(--ink); font-size:14px; font-weight:900; }
+  .ovhead b{ color:var(--brand2); font-size:13px; }
+  .ovhead.taken{ margin-top:18px; color:var(--gray); }
+  .ovtaken{ opacity:.72; border-left:5px solid var(--brand2); box-shadow:none; }
+  .ovtaken .aibadge{ background:rgba(6,193,103,.13); color:var(--brand2); }
+  /* #4 逾 5 分鐘無人接 → 紅色脈動 */
+  .ovred{ border-color:#FB4B4B!important; animation:ovPulse 1.4s ease-in-out infinite; }
+  .ovred .aibadge{ background:#FB4B4B; color:#fff; }
+  @keyframes ovPulse{ 0%,100%{ box-shadow:0 0 0 2px rgba(251,75,75,.5), var(--shadow); } 50%{ box-shadow:0 0 0 5px rgba(251,75,75,.15), var(--shadow); } }
+  .ovempty{ text-align:center; color:var(--gray); padding:54px 22px; font-size:16px; font-weight:800; line-height:2; }
+  .ovempty.mini{ background:var(--card); border:1px dashed var(--line); border-radius:16px; padding:18px 16px; font-size:14px; line-height:1.5; margin-bottom:12px; }
+  .ovempty span{ display:block; font-size:13px; font-weight:600; margin-top:6px; color:var(--gray); }
+</style>
+<style>
+  [data-go] .navi[data-s="home"], [data-go] .navi[data-s="list"], [data-go] .navi[data-s="resv"], [data-go] #navLeader { display:none !important; }
+  [data-go] #me .statgrid, [data-go] #me #leadShareBlock, [data-go] #me #becomeLeaderBtn, [data-go] #me #shiftRow { display:none !important; }
+  [data-go] #me .block:has(#stFee), [data-go] #me .block:has(#dmBadge), [data-go] #me .block:has(#leaderLbl) { display:none !important; }
+  [data-go] .lockbtn, [data-go] .leadbtn, [data-go] .demobtn, [data-go] #homeDispatch { display:none !important; }
+  [data-go] #pwRow { display:none !important; }
+</style>
+</head>
+<body>
+  <div class="screen" id="home">
+    
+    <button class="lockbtn" id="lockBtn" onclick="toggleLock()">🔓 鎖定全圖</button>
+    <div class="topbar">
+      <div class="statepill" onclick="confirmOffline()" style="cursor:pointer"><div class="av">🚕</div><div><div class="nm" id="meName">—</div><div class="st" id="stateLbl"><span class="dot"></span>—</div></div><div style="margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--red);font-weight:800;text-shadow:0 0 10px var(--red)"><span style="font-size:18px;line-height:1">📴</span><span style="font-size:10px">下線</span></div></div>
+      <div class="minibox leadbox"><div class="n" id="leadMini">—</div><div class="l">班長</div></div>
+      <div class="minibox"><div class="n" id="idleN">—</div><div class="l">空車</div></div>
+      <div class="minibox"><div class="n" id="myPos">—</div><div class="l">我的序</div></div>
+    </div>
+    <div class="dock">
+      <div class="act" id="departBtn" onclick="act('depart')"><div class="ico">🖐️</div><div class="t">攔馬</div></div>
+      <div class="act off" id="returnBtn" onclick="doReturn()"><div class="ico">↩️</div><div class="t">回程</div></div>
+      <div class="act off" id="carryBtn" onclick="showCarry()"><div class="ico" id="carryIco">🍼<span class="badge-dot" id="carryDot" style="display:none">1</span></div><div class="t">揹娃娃</div></div>
+      <div class="act mount-on" id="mountBtn" onclick="toggleMount()"><div class="ico g" id="mountIco">🐴</div><div class="t" id="mountTxt">下馬</div></div>
+    </div>
+    <button class="demobtn" id="demoBtn" onclick="demoLine()" style="display:none">📱 模擬LINE叫車</button>
+    <button class="leadbtn" id="homeDispatch" onclick="quickDispatch()" style="display:none">📻 無線電叫車</button>
+    <!-- 🤖 班長首頁浮層：AI 待開報名（確認/改地址 → 開啟報名）。只有班長、且有待確認單時才出現 -->
+    <div id="homePending" style="position:absolute;left:8px;right:8px;top:calc(70px + env(safe-area-inset-top));z-index:26;display:none;max-height:55vh;overflow-y:auto"></div>
+
+    <!-- 下線（收工）遮罩：is_online=0 時蓋住首頁，只能按上線 -->
+    <div id="offlineOverlay" style="display:none;position:absolute;inset:0;z-index:60;
+        background:rgba(8,12,22,.86);backdrop-filter:blur(6px);
+        display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px">
+      <div style="font-size:54px;margin-bottom:14px">😴</div>
+      <div style="font-size:22px;font-weight:900;color:#fff;margin-bottom:6px">目前已收工（下線）</div>
+      <div style="font-size:14px;color:#9aa3b5;margin-bottom:28px;line-height:1.6">
+        下線中不會收到派單、不在上線名單、地圖上不顯示你的車。<br>要開始排班接單，按下方上線。</div>
+      <button onclick="goOnline()" style="background:linear-gradient(135deg,#06C167,#04A857);color:#fff;border:none;
+        border-radius:100px;padding:18px 46px;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer;
+        box-shadow:0 12px 30px rgba(6,193,103,.4)">🟢 上線開始排班</button>
+    </div>
+  </div>
+
+  <div class="screen" id="elder">
+    <div id="elderBody" style="position:absolute;inset:0"></div>
+  </div>
+
+  <div class="screen active" id="overflow">
+    <div class="pagehead"><h1>🎯 接單區</h1><div class="sub" id="ovSub">—</div></div>
+    <div id="ovBody"></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <div class="screen" id="list">
+    <div class="pagehead"><h1>上線名單</h1><div class="sub" id="listSub">—</div></div>
+    <div id="lastRound" style="display:none;margin:0 14px 10px"></div>
+    <div id="lineFeed" style="display:none;margin:0 14px 10px"></div>
+    <div id="listBody"></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <div class="screen" id="resv">
+    <div class="pagehead"><h1>預約表</h1></div>
+    <div id="resvBody"></div>
+    <div class="addbtn" onclick="addResv()">＋ 新增預約</div>
+  </div>
+
+  <div class="screen" id="me">
+    <div class="profhead"><div class="pa"><div class="av">🚕</div><div><div class="pn" id="pName">—</div><div class="pp" id="pSub">—</div></div></div></div>
+    <div class="block" id="goMeBoxWrap"><div id="goMeBox"></div></div>
+    <div class="block"><div class="li" style="display:block"><div class="lt" style="font-weight:900;margin-bottom:8px;font-size:15px">📋 派遣規則</div><div style="font-size:13.5px;color:var(--ink);line-height:1.85">・溢單進池滿 <b id="goRuleSec">120</b> 秒,開放給支援司機接<br>・<b style="color:var(--brand2)">先搶先贏 —— 看誰手快</b>,搶到就派給你<br>・接單有 <b>60 秒</b>冷卻,接完一趟等 60 秒才能再接下一趟(背娃娃)<br>・接錯/不順路可按 <b>再派</b>(退回派車池;<b>再派也收 $15</b> 派遣費)<br>・接單 <b>5 分鐘</b>後才能壓「乘客未到」;乘客未到才不收派遣費<br>・費用:每月基本費 <b>$500</b> ＋ 每成功接單 <b>$15</b>(老闆親收)</div></div></div>
+    <div class="statgrid">
+      <div class="sg"><div class="n" id="stToday">$0</div><div class="l">本日車資</div></div>
+      <div class="sg"><div class="n" id="stMonth">$0</div><div class="l">本月車資</div></div>
+      <div class="sg"><div class="n" id="stTodayDisp">0</div><div class="l">本日公司派遣</div></div>
+      <div class="sg"><div class="n" id="stDisp">0</div><div class="l">本月公司派遣</div></div>
+      <div class="sg"><div class="n" id="stTodayStreet">0</div><div class="l">本日攔馬</div></div>
+      <div class="sg"><div class="n" id="stStreet">0</div><div class="l">本月攔馬</div></div>
+    </div>
+    <div class="block"><div class="li"><div class="lt">本月派遣費（公司派遣 × $10）</div><div class="rt act" id="stFee">$0</div></div>
+      <div class="li" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><div class="lt" style="font-weight:800">本月應繳派遣費</div><div class="rt act" id="stPayable" style="color:#FB7185">$0</div></div>
+      <div class="li"><div class="lt" style="font-size:13px;color:var(--gray)">基本行費 $2000 ＋ 每趟 $10 抽成<span id="stPayableNote"></span></div></div>
+      <div class="li"><div class="lt" style="font-size:13px;color:var(--gray)">攔馬路招趟數不收派遣費</div></div></div>
+
+    <!-- 派車班長：只顯示派出趟數（分潤金額不顯示，機制照算）-->
+    <div class="block" id="leadShareBlock" style="display:none">
+      <div class="li"><div class="lt" style="font-weight:800">👑 本月我派出的趟數</div><div class="rt act" id="stLeadTrips">0</div></div>
+      <div class="li"><div class="lt" style="font-size:13px;color:var(--gray)">只要派出且有人接單就計一趟（司機再派也照算、不退）</div></div></div>
+
+    <!-- #8 切換班長：移到派遣權重前；當班長時可換回司機 -->
+    <div class="block"><div class="li"><div class="lt" id="leaderLbl">當前班長：—</div><div class="rt act" id="becomeLeaderBtn" onclick="becomeLeader()">換我當班長</div></div></div>
+
+    <!-- 派遣分數權重 -->
+    <div class="block" style="padding-bottom:14px">
+      <div class="li" style="padding-bottom:8px"><div class="lt" style="font-weight:800">派遣分數權重</div>
+        <div class="rt" id="dmBadge" style="font-size:12px;font-weight:800;color:#fff;background:var(--grad);padding:4px 11px;border-radius:100px">傳統模式</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px">
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center">
+          <div style="font-size:22px;font-weight:900;color:var(--brand2)" id="stFul">—</div>
+          <div style="font-size:11.5px;color:var(--gray);margin-top:2px">履約率</div></div>
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center">
+          <div style="font-size:22px;font-weight:900;color:var(--brand2)" id="stRate">—</div>
+          <div style="font-size:11.5px;color:var(--gray);margin-top:2px">乘客評價</div></div>
+      </div>
+      <div id="dmDesc" style="font-size:12px;color:var(--gray);margin-bottom:10px">—</div>
+      <div id="wbars"></div>
+      <div style="font-size:11.5px;color:var(--gray);margin-top:10px;line-height:1.5">
+        目前由後台設定為「<span id="dmName">傳統模式</span>」。未來接上 GPS／評價系統後，可切換為
+        <b>平衡模式</b>／<b>效率模式</b>，上方權重會即時調整，履約率與評價將計入你的派遣順位。</div>
+    </div>
+
+    <div class="pagehead" style="padding-bottom:0"><div class="sub" style="font-weight:800;color:var(--ink);font-size:14px">外觀主題（後台可設定）</div></div>
+    <div class="themepick">
+      <div class="tp" data-t="light" onclick="setTheme('light',this)">清爽淺色</div>
+      <div class="tp" data-t="dark" onclick="setTheme('dark',this)">精緻深色</div>
+      <div class="tp" data-t="dispatcher-light" onclick="setTheme('dispatcher-light',this)">派車員淺色</div>
+      <div class="tp" data-t="dispatcher-dark" onclick="setTheme('dispatcher-dark',this)">派車員深色</div>
+      <div class="tp" data-t="cyber" onclick="setTheme('cyber',this)">賽博朋克</div>
+      <div class="tp" data-t="radar" onclick="setTheme('radar',this)">戰機雷達</div>
+    </div>
+    <div class="pagehead" style="padding-bottom:0"><div class="sub" style="font-weight:800;color:var(--ink);font-size:14px">文字大小</div></div>
+    <div class="themepick">
+      <div class="tp" data-f="" onclick="setFs('',this)">標準</div>
+      <div class="tp" data-f="lg" onclick="setFs('lg',this)">大</div>
+      <div class="tp" data-f="xl" onclick="setFs('xl',this)">特大</div>
+    </div>
+    <div class="block">
+      <div class="li" id="vadRow" onclick="toggleViewAsDriver()" style="cursor:pointer;display:none"><div class="lt">🧪 以一般司機檢視<div style="font-size:11.5px;color:var(--gray);font-weight:600;margin-top:3px;line-height:1.45">開了就藏掉所有派車功能、用一般司機視角測 App。<br>不影響帳號權限,後台照樣進得去。</div></div><div class="switch off" id="vadSwitch" style="flex:0 0 auto"></div></div>
+      <div class="li" onclick="toggleAlertSound()" style="cursor:pointer"><div class="lt">派車提示音</div><div class="switch" id="alertSoundSwitch"></div></div>
+      <div class="li" style="display:block"><div class="lt" style="margin-bottom:12px">提示音樣式 <span style="font-weight:600;color:var(--gray);font-size:12px">(1-20 原本 · 21-30 新精選)</span></div><div class="tonegrid" id="alertToneGrid"></div></div>
+      <div class="li" onclick="toggleVoice()" style="cursor:pointer"><div class="lt">語音提示</div><div class="switch" id="voiceSwitch"></div></div>
+      <div class="li" id="pwRow" onclick="changePw()" style="cursor:pointer"><div class="lt">修改密碼</div><div class="rt">›</div></div>
+    </div>
+    <div class="block"><div class="li" onclick="reportProblem()" style="cursor:pointer"><div class="lt">🆘 回報問題（接不到單 / 當機…）</div><div class="rt">›</div></div></div>
+    <div class="block"><div class="li" id="shiftRow" onclick="toggleShift()" style="cursor:pointer"><div class="lt" id="shiftTxt" style="width:100%;text-align:center;font-weight:800">收工下線</div></div></div>
+    <div class="block"><div class="li" onclick="logout()" style="cursor:pointer"><div class="lt" style="color:var(--red);width:100%;text-align:center;font-weight:800">登出</div></div></div>
+    <div style="height:10px;text-align:center;color:var(--gray);font-size:12px;padding:14px">南昌派遣 v3.0 · AI 派車版</div>
+  </div>
+
+  <div class="screen" id="leader">
+    <div class="pagehead"><h1>👑 班長調度台</h1><div class="sub">手動建單 · 看完整客人電話 · 無人報名可再次廣播</div></div>
+    <div class="block" style="padding:14px">
+      <div class="lt" style="font-weight:800;margin-bottom:10px">📞 手動建單（電話進線 / 路邊請調度代叫）</div>
+      <input id="ldPickup" placeholder="上車地點，例：中山路 268 號" style="width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;margin-bottom:8px">
+      <input id="ldPhone" placeholder="客人電話（可留空，自動產生）" style="width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit">
+      <button class="btn join" onclick="leaderCreate()" style="margin-top:12px;width:100%">建單並廣播全線</button>
+    </div>
+    <div class="pagehead" style="padding-bottom:0"><div class="sub" style="font-weight:800;color:var(--ink);font-size:14px">廣播中 / 待處理訂單</div></div>
+    <div id="ldOrders"></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- 全域訂單卡：只在首頁完整跳出 -->
+  <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+  <!-- 迷你載客列：首頁以外的分頁，載客/新單收成底部一條，點一下回首頁展開 -->
+  <div id="miniBar" onclick="onMiniTap()"><span id="miniTxt" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">載客中</span><span style="font-size:16px;flex:0 0 auto">▴ 展開</span></div>
+  <div id="resultToast" onclick="hideResult()"><div id="resultTxt"></div><div class="rsub">點一下關閉</div></div>
+  <div id="meterToast" onclick="hideMeter()">
+    <div class="mt-row"><span class="mt-ic">🤖</span><span class="mt-ttl">自動回程</span></div>
+    <div class="mt-fare" id="meterFare"></div>
+    <div class="mt-sub" id="meterSub"></div>
+    <div class="mt-tag">Meter Link · 跳錶連動</div>
+  </div>
+  <!-- 太空：景深星空背幕＋行星（只在太空主題顯示） -->
+  <div id="spaceFx" aria-hidden="true"><div class="sf-stars sf-s1"></div><div class="sf-stars sf-s2"></div><div class="sf-stars sf-s3"></div><div class="sf-planet"></div></div>
+  <!-- 競速賽車：高速線（只在賽車主題顯示） -->
+  <div id="raceFx" aria-hidden="true"><span class="rf-streak r1"></span><span class="rf-streak r2"></span><span class="rf-streak r3"></span></div>
+  <!-- 戰鬥機雷達：距離環＋中心掃描＋目標點（只在雷達主題顯示） -->
+  <div id="radarFx" aria-hidden="true"><div class="r-grid"></div><div class="r-sweep"></div><div class="r-reticle"></div><div class="r-core"></div><span class="r-blip b1"></span><span class="r-blip b2"></span><span class="r-blip b3"></span><i class="r-cnr tl"></i><i class="r-cnr tr"></i><i class="r-cnr bl"></i><i class="r-cnr br"></i><i class="r-ladder l"></i><i class="r-ladder r"></i><div class="r-hud tl"><span class="bk">●</span> RDR&nbsp;SCAN</div><div class="r-hud bl">RNG&nbsp;40NM</div><div class="r-hud br">HDG&nbsp;027°<br>TGT&nbsp;03</div></div>
+
+  <!-- 無線電叫車數字鍵盤 -->
+  <div class="padmask" id="radioMask" onclick="closeRadio()"></div>
+  <div class="sheet padsheet" id="radioPad">
+    <div class="grab"></div>
+    <div style="text-align:center;font-size:15px;font-weight:800;margin-bottom:4px">📻 無線電叫車 — 幾台車？</div>
+    <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:12px">地址用無線電講 · 不壓數字＝預設 1 台</div>
+    <div id="radioNum" style="text-align:center;font-size:46px;font-weight:900;color:var(--brand2);line-height:1.1;margin-bottom:14px">1</div>
+    <div class="keypad">
+      <button class="key" onclick="radioKey('1')">1</button>
+      <button class="key" onclick="radioKey('2')">2</button>
+      <button class="key" onclick="radioKey('3')">3</button>
+      <button class="key" onclick="radioKey('4')">4</button>
+      <button class="key" onclick="radioKey('5')">5</button>
+      <button class="key" onclick="radioKey('6')">6</button>
+      <button class="key" onclick="radioKey('7')">7</button>
+      <button class="key" onclick="radioKey('8')">8</button>
+      <button class="key" onclick="radioKey('9')">9</button>
+      <button class="key kdim" onclick="radioClear()">清除</button>
+      <button class="key" onclick="radioKey('0')">0</button>
+      <button class="key kdim" onclick="radioBack()">⌫</button>
+    </div>
+    <div class="obtns two" style="margin-top:16px">
+      <button class="btn skip" onclick="closeRadio()">取消</button>
+      <button class="btn join" id="radioGo" onclick="radioConfirm()">確定派 1 台</button>
+    </div>
+  </div>
+
+  <!-- 新增預約 表單 -->
+  <div class="padmask" id="resvMask" onclick="closeResv()"></div>
+  <div class="sheet padsheet" id="resvSheet">
+    <div class="grab"></div>
+    <div style="text-align:center;font-size:16px;font-weight:800;margin-bottom:2px">📅 新增預約</div>
+    <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:6px">系統會在預約時間前 10 分鐘自動派車</div>
+    <label class="rl">預約人 / 電話</label>
+    <input id="resvName" class="ri" placeholder="例：王先生 0912-345-678">
+    <label class="rl">上車地址</label>
+    <input id="resvAddr" class="ri" placeholder="例：中山路一段 100 號">
+    <label class="rl">預約時間</label>
+    <input id="resvTime" class="ri" type="datetime-local">
+    <div class="obtns two" style="margin-top:16px">
+      <button class="btn skip" onclick="closeResv()">取消</button>
+      <button class="btn join" onclick="submitResv()">✅ 建立預約</button>
+    </div>
+  </div>
+
+  <!-- 溢單接走確認：跳出跟首頁一模一樣的大接單卡（防「清單位移誤按到下一單」的 race） -->
+  <div class="padmask" id="ovcMask" onclick="closeOvc()"></div>
+  <div id="ovcWrap" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10000;width:min(92vw,430px);max-height:88vh;overflow-y:auto"></div>
+
+  <!-- 車資結算數字鍵盤 -->
+  <div class="padmask" id="fareMask" onclick="closeFare()"></div>
+  <div class="sheet padsheet" id="farePad">
+    <div class="grab"></div>
+    <div id="fareTitle" style="text-align:center;font-size:15px;font-weight:800;margin-bottom:4px">本趟車資</div>
+    <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:12px">記帳用 · 不收車資可直接按確定</div>
+    <div style="text-align:center;font-size:46px;font-weight:900;color:var(--brand2);line-height:1.1;margin-bottom:14px"><span style="font-size:28px">$</span><span id="fareNum">0</span></div>
+    <div class="keypad">
+      <button class="key" onclick="fareKey('1')">1</button>
+      <button class="key" onclick="fareKey('2')">2</button>
+      <button class="key" onclick="fareKey('3')">3</button>
+      <button class="key" onclick="fareKey('4')">4</button>
+      <button class="key" onclick="fareKey('5')">5</button>
+      <button class="key" onclick="fareKey('6')">6</button>
+      <button class="key" onclick="fareKey('7')">7</button>
+      <button class="key" onclick="fareKey('8')">8</button>
+      <button class="key" onclick="fareKey('9')">9</button>
+      <button class="key kdim" onclick="fareClear()">清除</button>
+      <button class="key" onclick="fareKey('0')">0</button>
+      <button class="key kdim" onclick="fareBack()">⌫</button>
+    </div>
+    <div class="obtns two" style="margin-top:16px">
+      <button class="btn skip" onclick="closeFare()">取消</button>
+      <button class="btn join" id="fareGo" onclick="fareConfirm()">確定 $0</button>
+    </div>
+  </div>
+
+  <!-- 班長：上線名單代操作 -->
+  <div class="padmask" id="drvMask" onclick="closeDrvActions()"></div>
+  <div class="sheet padsheet" id="drvActions">
+    <div class="grab"></div>
+    <div id="drvActTitle" style="text-align:center;font-size:17px;font-weight:900;margin-bottom:2px">司機</div>
+    <div style="text-align:center;font-size:12px;color:var(--gray);margin-bottom:16px">班長代操作</div>
+    <button class="btn join" style="width:100%;margin-bottom:10px" onclick="drvAct('pull-comp')">🅿️ 拉空車（排到空1）</button>
+    <button class="btn warn" style="width:100%;margin-bottom:10px" onclick="drvAct('depart')">🖐️ 幫他壓攔馬</button>
+    <button class="btn skip" style="width:100%;margin-bottom:10px" onclick="drvAct('dismount')">⏸️ 幫他壓下馬</button>
+    <button class="btn done" style="width:100%;margin-bottom:10px" onclick="drvAct('assign-direct')">🎯 直接指派任務（算派遣費）</button>
+    <button class="btn join" style="width:100%;margin-bottom:14px" onclick="drvAct('rush')">🏃 壓衝趟（不洗排班順位）</button>
+    <button class="btn skip" style="width:100%" onclick="closeDrvActions()">取消</button>
+  </div>
+
+  <!-- 收工下線 美化確認 -->
+  <div class="padmask" id="offMask" onclick="closeOffSheet()"></div>
+  <div class="sheet padsheet" id="offSheet">
+    <div class="grab"></div>
+    <div style="text-align:center;font-size:34px;margin-bottom:6px">🛑</div>
+    <div style="text-align:center;font-size:18px;font-weight:900;margin-bottom:8px">確定要收工下線？</div>
+    <div style="text-align:center;font-size:13px;color:var(--gray);line-height:1.7;margin-bottom:20px">下線後不會收到派單，也不會出現在上線名單。<br>回來營業時，按一下「上線」就好。</div>
+    <button class="btn warn" style="width:100%;margin-bottom:10px" onclick="doOfflineConfirmed()">確定下線收工</button>
+    <button class="btn skip" style="width:100%" onclick="closeOffSheet()">取消，繼續營業</button>
+  </div>
+
+  <div class="nav">
+    <div class="navi" data-s="elder"><div class="ni">👴</div><div class="nt">敬老紀錄</div></div>
+    <div class="navi on" data-s="overflow"><div class="ni">🎯<span class="badge-dot" id="ovDot" style="display:none">0</span></div><div class="nt">接單</div></div>
+    <div class="navi" data-s="home"><div class="ni">🏠</div><div class="nt">首頁</div></div>
+    <div class="navi" data-s="list"><div class="ni">📋</div><div class="nt">上線名單</div></div>
+    <div class="navi" data-s="resv"><div class="ni">📅</div><div class="nt">預約</div></div>
+    <div class="navi" id="navLeader" data-s="leader" style="display:none"><div class="ni">👑</div><div class="nt">班長</div></div>
+    <div class="navi" data-s="me"><div class="ni">👤</div><div class="nt">個人</div></div>
+  </div>
+
+
+<script>
+  /* fix: refresh dvh glitch -> bottom nav hidden behind system bar. Pin body height to real innerHeight, recompute on resize/pageshow */
+  (function(){
+    function fixVH(){ if(document.body) document.body.style.height = window.innerHeight + 'px'; }
+    window.addEventListener('resize', fixVH);
+    window.addEventListener('orientationchange', function(){ setTimeout(fixVH,250); });
+    window.addEventListener('pageshow', fixVH);
+    window.addEventListener('load', fixVH);
+    if(window.visualViewport){ window.visualViewport.addEventListener('resize', fixVH); }
+    fixVH(); setTimeout(fixVH,200); setTimeout(fixVH,600);
+  })();
+  const DID = "{{GO_DRIVER_ID}}"; const GO = true; window.GO = true; try{document.documentElement.setAttribute("data-go","1");}catch(e){}
+  const MAPS_KEY = "{{MAPS_KEY}}";
+  // 🧭 導航＝加值功能。之後做了帳號/付費系統，改成「只有我的帳號或付費車行才 true」。
+  // 現在全部隱藏：🧭 按鈕、地圖上的上車點標記、跟車路線都不顯示。要全開就把這行改成 true。
+  const NAV_ENABLED = false;
+  let audioCtx=null, lastBroadcastId=null, dismissed=new Set(), mounted=true, carryOrder=null, workTab=1, pendChase={}, autoMinForNew=false;
+  // #4 載客卡：手指往下滑（>55px）也能縮小（跟點「點這排縮小」同效果）
+  (function(){ var sh=document.getElementById('sheet'); if(!sh) return; var sy=0, on=false;
+    sh.addEventListener('touchstart',function(e){ if(e.touches&&e.touches.length===1){ sy=e.touches[0].clientY; on=true; } },{passive:true});
+    sh.addEventListener('touchend',function(e){ if(!on){return;} on=false; var ey=(e.changedTouches&&e.changedTouches[0])?e.changedTouches[0].clientY:sy;
+      if(ey-sy>55 && typeof curOid!=='undefined' && curOid){ try{ minimizeSheet(); }catch(_e){} } },{passive:true});
+  })();
+  let lastMe=null, _elderPreloaded=false;
+  let lastData=null, optimisticSignup=new Set(), busy=new Set(), _optWatch={};
+  let lastResultId=null, resultTimer=null;  // 報名結束通知：同一張單只跳一次
+  let lastMeterTs=0, meterTimer=null;       // 跳錶自動回程：同一次只彈一次
+  let meterOccupied=false;                  // 空車燈狀態：occupied(燈滅) 時鎖住手動回程
+  const VOICE_WIN='恭喜得標，請前往載客', VOICE_OTHER='沒事，下一個會更好', VOICE_EMPTY='此次任務無人報名，徵求勇士一名';
+  const voiceBufs={};   // 語音音檔解碼後快取（text -> AudioBuffer），講過一次就不再抓
+  let alertSoundOn = localStorage.getItem('alertSoundOn')!=='0';   // 派車提示音獨立開關
+  let alertTone = Math.min(30, Math.max(1, parseInt(localStorage.getItem('alertTone')||'1')||1));   /* 修:原本夾在10,選了11-30重整就被打回,現在完整30個都能記住 */
+  let voiceOn = localStorage.getItem('voiceOn')!=='0';   // #17 語音提示開關（預設開；關了 playVoice 直接不播）
+  function applyAlertSoundSwitch(){ const s=document.getElementById('alertSoundSwitch'); if(s) s.classList.toggle('off', !alertSoundOn); }
+  function toggleAlertSound(){ alertSoundOn=!alertSoundOn; localStorage.setItem('alertSoundOn', alertSoundOn?'1':'0'); applyAlertSoundSwitch(); if(alertSoundOn) beep('order'); }
+  // 🧪「以一般司機檢視」開關(管理員/工程師測試用;純前端旗標,不動後端權限)
+  function applyVadSwitch(){ var s=document.getElementById('vadSwitch'); if(s) s.classList.toggle('off', localStorage.getItem('viewAsDriver')!=='1'); }
+  function toggleViewAsDriver(){ var on=localStorage.getItem('viewAsDriver')==='1'; localStorage.setItem('viewAsDriver', on?'0':'1'); applyVadSwitch(); if(typeof refresh==='function') refresh(); }
+  function buildAlertToneGrid(){ const g=document.getElementById('alertToneGrid'); if(!g) return; g.innerHTML=Array.from({length:30},(_,i)=>`<button class="tonebtn" data-tone="${i+1}" onclick="selectAlertTone(${i+1})">${i+1}</button>`).join(''); applyAlertToneGrid(); }
+  function applyAlertToneGrid(){ document.querySelectorAll('.tonebtn[data-tone]').forEach(b=>b.classList.toggle('on', parseInt(b.dataset.tone)===alertTone)); }
+  function selectAlertTone(n){ alertTone=Math.min(30, Math.max(1, parseInt(n)||1)); localStorage.setItem('alertTone', String(alertTone)); applyAlertToneGrid(); beep('order', true); }
+  function applyVoiceSwitch(){ const s=document.getElementById('voiceSwitch'); if(s) s.classList.toggle('off', !voiceOn); }
+  function toggleVoice(){ voiceOn=!voiceOn; localStorage.setItem('voiceOn', voiceOn?'1':'0'); applyVoiceSwitch(); }
+  buildAlertToneGrid();
+  applyAlertSoundSwitch();
+  applyVoiceSwitch();
+  // #11 電話來電·地址待補：空地址或含「待補/待確認」就算待補
+  function addrPending(o){ return !(o && o.pickup_normalized) || /待補|待確認/.test((o&&o.pickup_normalized)||''); }
+
+  // 主題
+  const THEMES=['light','dark','dispatcher-light','dispatcher-dark','cyber','radar','oldui','oldui-light','oldui-dark'];   // 已移除的舊主題（race/space/steam）會退回 light
+  let savedTheme = localStorage.getItem('theme')||'light';
+  if(savedTheme==='oldui'||savedTheme==='oldui-light'){ savedTheme='light'; } else if(savedTheme==='oldui-dark'){ savedTheme='dark'; }   // 舊版主題已下架→自動轉;之後司機可自己改
+  try{ localStorage.setItem('theme', savedTheme); }catch(e){}
+  if(!THEMES.includes(savedTheme)) savedTheme='light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  function setTheme(t,el){ document.documentElement.setAttribute('data-theme',t); localStorage.setItem('theme',t); markTheme(); if(window.applyMapTheme) applyMapTheme(); fitTopbar(); }
+  function markTheme(){ const t=document.documentElement.getAttribute('data-theme'); document.querySelectorAll('.tp[data-t]').forEach(x=>x.classList.toggle('on', x.dataset.t===t)); }
+  function setFs(s,el){ if(s) document.documentElement.setAttribute('data-fs',s); else document.documentElement.removeAttribute('data-fs'); try{ localStorage.setItem('fs',s||''); }catch(e){} markFs(); fitTopbar(); }
+  function markFs(){ const f=document.documentElement.getAttribute('data-fs')||''; document.querySelectorAll('.tp[data-f]').forEach(x=>x.classList.toggle('on', (x.dataset.f||'')===f)); }
+  // 文字大小放大狀態列 → 依狀態列實際底部動態把按鈕列(dock)往下推，任何字級/主題都不撞
+  function fitTopbar(){ try{ const tb=document.querySelector('#home .topbar'), dock=document.querySelector('#home .dock'); if(!tb||!dock||tb.getBoundingClientRect().height<1) return; document.documentElement.style.setProperty('--topshift','0px'); const need=Math.round(tb.getBoundingClientRect().bottom + 8 - dock.getBoundingClientRect().top); document.documentElement.style.setProperty('--topshift', need+'px'); }catch(e){} }
+  window.addEventListener('resize', fitTopbar); window.addEventListener('orientationchange', ()=>setTimeout(fitTopbar,220));
+
+  // 分頁
+  document.querySelectorAll('.navi').forEach(n=>{ n.onclick=()=>{ document.querySelectorAll('.navi').forEach(x=>x.classList.remove('on')); document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active')); n.classList.add('on'); document.getElementById(n.dataset.s).classList.add('active'); }; });
+
+  // iOS 規定音訊要在「使用者手勢」內先解鎖，且 App 切到背景後 AudioContext 會被暫停 → 響鈴前都先 resume。
+  let audioUnlocked=false, _vEl=null;
+  function ensureAudio(){ try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){} return audioCtx; }
+  function unlockAudio(){ try{ const ac=ensureAudio(); if(ac && !audioUnlocked){ audioUnlocked=true; const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0); prefetchVoice(VOICE_WIN); prefetchVoice(VOICE_OTHER); prefetchVoice(VOICE_EMPTY); try{ if(!_vEl){ _vEl=new Audio(); _vEl.preload='auto'; } _vEl.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; const _pp=_vEl.play(); if(_pp&&_pp.then) _pp.then(()=>{try{_vEl.pause();_vEl.currentTime=0;}catch(_){}}).catch(()=>{}); }catch(_e){} } }catch(e){} }
+  // 任何點擊/觸控都解鎖＋喚醒音訊（iOS：一按上線/報名就解鎖，之後派單響鈴才出得了聲）
+  ['touchend','click'].forEach(ev=>document.addEventListener(ev, unlockAudio, {passive:true}));
+  const ALERT_TONES=[
+    [{t:0,d:.42,g:1.7,fs:[700,1400],type:'square'},{t:.5,d:.34,g:1.8,fs:[320,640],type:'square'}],
+    [{t:0,d:.18,g:1.9,fs:[1180,2360],type:'square'},{t:.25,d:.18,g:1.9,fs:[1180,2360],type:'square'}],
+    [{t:0,d:.16,g:1.8,fs:[1568],type:'square'},{t:.2,d:.16,g:1.85,fs:[1976],type:'square'},{t:.4,d:.18,g:1.9,fs:[1568],type:'square'}],
+    [{t:0,d:.28,g:1.85,fs:[1900,950],type:'sawtooth',end:.58},{t:.34,d:.28,g:1.85,fs:[1900,950],type:'sawtooth',end:.58}],
+    [{t:0,d:.14,g:2.0,fs:[2200],type:'square'},{t:.17,d:.14,g:2.0,fs:[1750],type:'square'},{t:.34,d:.16,g:2.0,fs:[2200],type:'square'}],
+    [{t:0,d:.24,g:1.8,fs:[520,1040],type:'square'},{t:.34,d:.24,g:1.9,fs:[520,1040],type:'square'}],
+    [{t:0,d:.22,g:2.0,fs:[880,1760],type:'sawtooth'},{t:.27,d:.22,g:2.0,fs:[660,1320],type:'sawtooth'}],
+    [{t:0,d:.12,g:1.9,fs:[900],type:'square'},{t:.15,d:.12,g:1.9,fs:[1200],type:'square'},{t:.3,d:.2,g:2.0,fs:[1600],type:'square'}],
+    [{t:0,d:.36,g:1.9,fs:[1500,750],type:'square',end:.62},{t:.43,d:.18,g:2.0,fs:[1500],type:'square'}],
+    [{t:0,d:.12,g:2.0,fs:[2600],type:'square'},{t:.16,d:.12,g:2.0,fs:[2600],type:'square'},{t:.32,d:.22,g:2.0,fs:[900,1800],type:'square'}],
+    // 11-20 柔和組(sine 純音 + 低頻 + 低音量,不刺耳)
+    [{t:0,d:.5,g:.7,fs:[660],type:'sine'},{t:.45,d:.6,g:.6,fs:[440],type:'sine'}],
+    [{t:0,d:.9,g:.7,fs:[880,1320],type:'sine'}],
+    [{t:0,d:.42,g:.6,fs:[523],type:'sine'},{t:.4,d:.55,g:.7,fs:[784],type:'sine'}],
+    [{t:0,d:.4,g:.8,fs:[587],type:'sine'},{t:.28,d:.4,g:.7,fs:[880],type:'sine'},{t:.56,d:.5,g:.6,fs:[1175],type:'sine'}],
+    [{t:0,d:1.0,g:.6,fs:[1046,1568],type:'sine'}],
+    [{t:0,d:.5,g:.65,fs:[698],type:'sine'},{t:.55,d:.5,g:.6,fs:[698],type:'sine'}],
+    [{t:0,d:.2,g:1.0,fs:[880],type:'sine'},{t:.25,d:.2,g:1.0,fs:[880],type:'sine'}],   /* #17 原始勾勾(880Hz×2) */
+    [{t:0,d:.7,g:.75,fs:[392,588],type:'sine'}],
+    [{t:0,d:.35,g:.6,fs:[988],type:'sine'},{t:.3,d:.45,g:.55,fs:[988],type:'sine'}],
+    [{t:0,d:.4,g:.6,fs:[784],type:'sine'},{t:.28,d:.4,g:.6,fs:[659],type:'sine'},{t:.56,d:.55,g:.65,fs:[523],type:'sine'}],
+    /* TONES30_v1 21-30 精選(21-25 響亮 / 26-30 溫柔旋律 atk 淡入) */
+    [{t:0,d:.4,g:1.6,fs:[1047],type:'sine'},{t:.36,d:.55,g:1.5,fs:[831],type:'sine'}],
+    [{t:0,d:.16,g:1.6,fs:[784],type:'square'},{t:.21,d:.16,g:1.7,fs:[988],type:'square'},{t:.42,d:.24,g:1.85,fs:[1319],type:'square'}],
+    [{t:0,d:.4,g:1.6,fs:[1150,900],type:'triangle'},{t:.5,d:.4,g:1.6,fs:[1150,900],type:'triangle'}],
+    [{t:0,d:.09,g:1.7,fs:[2093],type:'square'},{t:.12,d:.09,g:1.7,fs:[2093],type:'square'},{t:.24,d:.09,g:1.7,fs:[2093],type:'square'},{t:.36,d:.13,g:1.85,fs:[2093],type:'square'}],
+    [{t:0,d:.7,g:1.7,fs:[500],type:'sawtooth',end:2.6}],
+    [{t:0,d:1.1,g:.6,fs:[523,1046],type:'sine',atk:.04}],
+    [{t:0,d:.6,g:.6,fs:[523],type:'sine',atk:.015},{t:.16,d:.6,g:.6,fs:[659],type:'sine',atk:.015},{t:.32,d:.9,g:.65,fs:[784],type:'sine',atk:.02}],
+    [{t:0,d:.5,g:.6,fs:[587],type:'sine',atk:.015},{t:.19,d:.9,g:.65,fs:[880],type:'sine',atk:.02}],
+    [{t:0,d:.5,g:.6,fs:[784],type:'sine',atk:.015},{t:.18,d:.5,g:.6,fs:[659],type:'sine',atk:.015},{t:.36,d:.95,g:.65,fs:[523],type:'sine',atk:.02}],
+    [{t:0,d:.7,g:.5,fs:[1046],type:'sine',atk:.015},{t:.14,d:.7,g:.5,fs:[880],type:'sine',atk:.015},{t:.28,d:.7,g:.52,fs:[659],type:'sine',atk:.015},{t:.42,d:1.0,g:.55,fs:[523],type:'sine',atk:.02}]
+  ];
+  function playHits(ac,hits){ hits.forEach(h=>{ const t=ac.currentTime+h.t,g=ac.createGain(); g.connect(ac.destination); const atk=h.atk||.006; g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(h.g,t+atk); g.gain.setValueAtTime(h.g,t+Math.max(atk+.02,h.d-.05)); g.gain.exponentialRampToValueAtTime(.0001,t+h.d); h.fs.forEach((f,i)=>{ const o=ac.createOscillator(); o.type=h.type||(i?'triangle':'square'); o.frequency.setValueAtTime(f*1.05,t); if(h.end) o.frequency.exponentialRampToValueAtTime(f*h.end,t+h.d*.72); o.connect(g); o.start(t); o.stop(t+h.d+.035); }); }); }
+  async function beep(kind, force){ if(!force && !alertSoundOn) return; try{ const ac=ensureAudio(); if(!ac) return; if(ac.state==='suspended'){ try{ await ac.resume(); }catch(_){} }  /* #6 背景切回來 ctx 還 suspended 會吞掉第一聲，等真的喚醒再排音 */ if(kind==='order'){ if((alertTone||1)===17){ for(let i=0;i<2;i++){ const o=ac.createOscillator(),g=ac.createGain(); o.connect(g);g.connect(ac.destination); o.frequency.value=880; const t=ac.currentTime+i*.25; g.gain.setValueAtTime(.001,t); g.gain.exponentialRampToValueAtTime(.25,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+.2); o.start(t);o.stop(t+.22);} return; } playHits(ac, ALERT_TONES[(alertTone||1)-1]||ALERT_TONES[0]); return; } const tones=[[880,0,.18,.34],[1120,.24,.18,.3]]; tones.forEach(p=>{ const o=ac.createOscillator(),g=ac.createGain(); o.connect(g); g.connect(ac.destination); o.type='sine'; o.frequency.value=p[0]; const t=ac.currentTime+p[1]; g.gain.setValueAtTime(.001,t); g.gain.exponentialRampToValueAtTime(p[3],t+.018); g.gain.exponentialRampToValueAtTime(.001,t+p[2]); o.start(t); o.stop(t+p[2]+.03); }); }catch(e){} }
+  // 語音：用伺服器 OpenAI TTS 產生的音檔，透過「已解鎖的 Web Audio」播放 → iOS 事件通知也出得了聲。
+  function decodeAudio(ac, ab){ return new Promise((res,rej)=>{ try{ const p=ac.decodeAudioData(ab, res, rej); if(p&&p.then) p.then(res,rej); }catch(e){ rej(e); } }); }
+  async function prefetchVoice(text){ try{ const ac=ensureAudio(); if(!ac||voiceBufs[text]) return; const r=await fetch('/api/voice?text='+encodeURIComponent(text)); if(!r.ok) return; voiceBufs[text]=await decodeAudio(ac, await r.arrayBuffer()); }catch(e){} }
+  async function playVoice(text){ if(!voiceOn) return;  /* #17 語音提示關閉時不播 */ try{ const ac=ensureAudio(); if(!ac) throw 0; if(ac.state==='suspended'){ try{ await ac.resume(); }catch(_){} }  /* iOS18/iPhone16 常卡在 suspended，等真的喚醒再播，否則沒聲音 */ if(!voiceBufs[text]){ const r=await fetch('/api/voice?text='+encodeURIComponent(text)); if(!r.ok) throw 0; voiceBufs[text]=await decodeAudio(ac, await r.arrayBuffer()); } const s=ac.createBufferSource(); s.buffer=voiceBufs[text]; s.connect(ac.destination); s.start(0); }catch(e){ try{ if(_vEl){ _vEl.src='/api/voice?text='+encodeURIComponent(text); const _p=_vEl.play(); if(_p&&_p.catch) _p.catch(()=>{ try{ beep('result',true); }catch(_){} speak(text); }); } else { try{ beep('result',true); }catch(_){} speak(text); } }catch(_2){ try{ beep('result',true); }catch(_){} speak(text); } }  /* iOS:Web Audio 播不出 → 改用已解鎖的 <audio> 播 TTS URL；再不行才嗶+speak */ }
+  // 退路：瀏覽器內建 TTS（非 iOS、或音檔抓不到時）
+  function speak(text){ try{ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(text); u.lang='zh-TW'; u.rate=1.0; speechSynthesis.speak(u); } }catch(e){} }
+  function showResult(html){ const el=document.getElementById('resultToast'); document.getElementById('resultTxt').innerHTML=html; el.classList.add('show'); if(resultTimer) clearTimeout(resultTimer); resultTimer=setTimeout(()=>el.classList.remove('show'), 7000); }
+  function hideResult(){ document.getElementById('resultToast').classList.remove('show'); if(resultTimer) clearTimeout(resultTimer); }
+  function showMeter(mev){
+    const el=document.getElementById('meterToast');
+    const ic=el.querySelector('.mt-ic'), ttl=el.querySelector('.mt-ttl');
+    if(mev.kind==='pickup'){
+      el.classList.add('pickup');
+      if(ic) ic.textContent='🚖'; if(ttl) ttl.textContent='上車';
+      document.getElementById('meterFare').textContent='載客中';
+      document.getElementById('meterSub').textContent='偵測上車 · 開始載客';
+    } else if(mev.kind==='fare'){
+      el.classList.add('pickup');   // 藍色:還在載客
+      if(ic) ic.textContent='💵'; if(ttl) ttl.textContent='車資已記';
+      document.getElementById('meterFare').textContent = mev.fare ? ('$'+mev.fare) : '';
+      document.getElementById('meterSub').textContent='表仍載客 · 尚未回程(等空車)';
+    } else {
+      el.classList.remove('pickup');
+      if(ic) ic.textContent='🤖'; if(ttl) ttl.textContent='自動回程';
+      document.getElementById('meterFare').textContent = mev.fare ? ('$'+mev.fare) : '空車';
+      let sub='偵測下車 · 已自動回排班';
+      if(mev.distance_km) sub+=' · '+mev.distance_km+' km';
+      document.getElementById('meterSub').textContent=sub;
+    }
+    el.classList.remove('show'); void el.offsetWidth;   // 重觸發動畫
+    el.classList.add('show');
+    if(meterTimer) clearTimeout(meterTimer);
+    meterTimer=setTimeout(()=>el.classList.remove('show'), 6000);
+  }
+  function hideMeter(){ document.getElementById('meterToast').classList.remove('show'); if(meterTimer) clearTimeout(meterTimer); }
+  function fmtPhone(p){ if(!p) return ''; return p; }
+  function tel(p){ return (p||'').replace(/[^0-9+]/g,''); }
+  function cleanPhone(p){
+    const raw=(p||'').trim(); if(!raw) return '';
+    let compact=raw.replace(/[\s\-()]/g,'');
+    const low=compact.toLowerCase();
+    if(['0','unknown','anonymous','private','restricted','unavailable','none','null','ht813'].includes(low) || /^ht\d+/i.test(compact)) return '';
+    const digits=compact.replace(/\D/g,'');
+    if(digits.length<5) return '';
+    if(/^8\d{5,7}$/.test(compact)) compact='03'+compact;   // #1 花蓮本地市話(8開頭)補區碼03,司機手機才直撥得通
+    return compact;
+  }
+  function displayPhone(o){
+    if(o && (o.source==='radio' || o.source==='rush')) return '無來電號碼';
+    const raw=(o&&o.caller_number)?String(o.caller_number).trim():'';
+    if(!raw) return '';
+    return cleanPhone(raw) || '無來電號碼';
+  }
+  function phoneHref(o){
+    if(o && (o.source==='radio' || o.source==='rush')) return '';
+    const p=tel(cleanPhone(o&&o.caller_number));
+    return p.length>=6 ? ` href="tel:${p}"` : '';
+  }
+
+  let _superseded=false;
+  async function showSuperseded(reason){ if(_superseded)return; _superseded=true; var expired=reason==='session-expired'; var d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(8,10,18,.98);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-family:inherit'; d.innerHTML=expired?'<div style="font-size:54px;margin-bottom:16px">🔐</div><div style="font-size:23px;font-weight:900;color:#fff;margin-bottom:10px">登入狀態需更新</div><div style="font-size:15px;color:#9aa3b5;line-height:1.7;margin-bottom:24px">系統剛更新或登入已過期。<br>請重新登入一次即可繼續使用。<br><span style="color:#06C167">(排班順序不受影響)</span></div>':'<div style="font-size:54px;margin-bottom:16px">📱</div><div style="font-size:23px;font-weight:900;color:#fff;margin-bottom:10px">這支手機已停用</div><div style="font-size:15px;color:#9aa3b5;line-height:1.7;margin-bottom:24px">你已在另一支手機登入。同一帳號只能用一支。<br>要改用這支,按下面重新登入。<br><span style="color:#06C167">(排班順序不受影響)</span></div>'; var b=document.createElement('button'); b.textContent=expired?'重新登入':'重新登入這支'; b.style.cssText='background:#2563EB;color:#fff;border:none;border-radius:100px;padding:16px 42px;font-size:17px;font-weight:900;font-family:inherit;cursor:pointer'; b.onclick=function(){ fetch('/api/auth/logout',{method:'POST'}).finally(function(){ location.href='/login'; }); }; d.appendChild(b); document.body.appendChild(d); }
+  async function post(url, body){ let r; try{ r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); }catch(e){ return {ok:false,neterr:true}; } if(r.status===409){ let j={}; try{ j=await r.json(); }catch(e){} showSuperseded(j.error); return {ok:false,superseded:true}; } try{ return await r.json(); }catch(e){ return {}; } }
+
+  async function act(a){ const K='act:'+a; if(busy.has(K)) return; busy.add(K); try{ await post(`/api/driver/${DID}/${a}`); } finally { busy.delete(K); refresh(); } }
+  async function toggleMount(){ if(busy.has('mount')) return; busy.add('mount'); try{ const r=await post(`/api/driver/${DID}/${mounted?'dismount':'mount'}`); if(r&&r.ok===false){ alert(r.error||'操作失敗'); return; } } finally { busy.delete('mount'); refresh(); } }
+  const DEMO_PICKUPS=['文化五街 123 號','中山路 268 號','國盛六街 12 號','花蓮火車站','中華路 145 號',
+    '中正路 520 號','建國路二段 88 號','和平路 318 號','明禮路 27 號','美崙活動中心',
+    '德安一街 60 號','吉安鄉中山路三段 100 號','自由街 9 號','林森路 215 號','重慶路 77 號',
+    '慈濟醫院','東大門夜市','花蓮女中','南京街 152 號','民國路 33 號'];
+  async function demoCall(){ document.querySelector('.navi[data-s=home]').click(); const p=DEMO_PICKUPS[Math.floor(Math.random()*DEMO_PICKUPS.length)]; await post('/api/demo/order',{pickup:p}); refresh(); }
+  async function demoLine(){ document.querySelector('.navi[data-s=home]').click(); const p=DEMO_PICKUPS[Math.floor(Math.random()*DEMO_PICKUPS.length)]; await post('/api/demo/line-order',{pickup:p}); refresh(); }   // #10 模擬客人 LINE 叫車
+  function showCarry(){
+    if(!carryOrder){ alert('目前沒有揹娃娃單'); return; }
+    openFare('🍼 揹娃娃結算 · 本趟車資', async f=>{
+      const r=await post(`/api/driver/${DID}/start-carry`,{fare:f});
+      if(r&&r.ok===false&&!r.superseded){ alert(r.error||'揹娃娃接續失敗，請重新整理後再試'); }
+      refresh();
+    });
+  }
+
+  // 車資鍵盤（與無線電同一套）。openFare(標題, 確定後callback)
+  let fareInput='', fareCb=null;
+  function fareRender(){ const n=parseInt(fareInput)||0; document.getElementById('fareNum').textContent=fareInput||'0'; document.getElementById('fareGo').textContent='確定 $'+n; }
+  function openFare(title, cb){ fareInput=''; fareCb=cb; document.getElementById('fareTitle').textContent=title||'本趟車資'; fareRender(); document.getElementById('fareMask').classList.add('show'); document.getElementById('farePad').classList.add('show'); }
+  function closeFare(){ document.getElementById('fareMask').classList.remove('show'); document.getElementById('farePad').classList.remove('show'); fareCb=null; }
+  function fareKey(d){ if((fareInput+d).length>6) return; fareInput=(fareInput+d).replace(/^0+/,'')||'0'; fareRender(); }
+  function fareBack(){ fareInput=fareInput.slice(0,-1); fareRender(); }
+  function fareClear(){ fareInput=''; fareRender(); }
+  async function fareConfirm(){ const n=parseInt(fareInput)||0; const cb=fareCb; closeFare(); if(cb) await cb(n); }
+  async function doReturn(){ if(meterOccupied){ alert('空車燈未亮、仍載客中，不能回程'); return; } openFare('↩️ 回程結算 · 本趟車資', async f=>{ const r=await post(`/api/driver/${DID}/return`,{fare:f}); if(r&&r.ok===false){ alert(r.error||'目前不能回程'); } refresh(); }); }
+  async function callbackOrder(id){
+    if(!confirm('要讓 AI 回撥這位客人嗎?線路有空就馬上撥、忙線就排隊等空檔自動撥(AI 播語音、顯示 038)。\n\n☎️ 撥出後這張單會標「AI回撥中」暫時不派;客人接通→自動結案,響15秒沒接→標「客人沒接」、單留著(客人來催時看得到)。')) return;
+    const r=await post(`/api/orders/${id}/callback`,{});
+    if(r&&r.ok===false){ alert(r.error||'回撥失敗'); return; }
+    const __m=(r&&r.queued)?('🕒 線路忙線中,已排隊 — 有空檔會自動回撥'+(r.num?(' '+r.num):'')):('☎️ AI 回撥中'+(r&&r.num?(' '+r.num):''));
+    if(typeof showToast==='function') showToast(__m); else alert(__m);
+    refresh();
+  }
+  // #3 溢單卡的 AI 回撥狀態顯示：未撥→綠色可按;回撥中→灰;客人沒接→橘色顯示時間+可再撥
+  function cbSpan(o){
+    var cs=o.callback_state, t=String(o.callback_at||'').slice(11,19);
+    if(cs==='calling') return '<span style="color:var(--gray);font-weight:700;font-size:13px;margin-right:14px">☎️ '+((o.callback_queued_at&&!o.callback_at)?'排隊回撥中…':'AI 回撥中…')+'</span>';
+    if(cs==='noanswer') return '<span onclick="callbackOrder(\''+o.id+'\')" title="再撥一次" style="color:#E8821A;font-weight:800;font-size:13px;cursor:pointer;margin-right:14px">📵 '+t+' AI回撥·客人沒接</span>';
+    if(o.can_callback) return '<span onclick="callbackOrder(\''+o.id+'\')" style="color:#06C167;font-weight:700;font-size:13px;cursor:pointer;margin-right:14px">📞 AI回撥</span>';
+    return '';
+  }
+  // ✏️ 班長/管理員改溢單上車地址：原地輸入，伺服器端一併 geocode 更新經緯度，司機地圖同步
+  async function editOvfAddr(el, oid, curAddr){
+    if(!el || el.querySelector('input')) return;
+    window.__ovAddrEditing=oid;
+    const old=(curAddr&&!/待補|待確認|無線電詢問班長/.test(curAddr))?curAddr:'';
+    const original=el.innerHTML;
+    const input=document.createElement('input');
+    input.type='text';
+    input.value=old;
+    input.dataset.ovfEdit='1';
+    input.placeholder='輸入上車地點';
+    input.maxLength=120;
+    input.autocomplete='street-address';
+    input.setAttribute('enterkeyhint','done');
+    input.style.cssText='width:100%;box-sizing:border-box;border:1px solid #2b6cb0;border-radius:8px;padding:8px 10px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:var(--bg);outline:none';
+    el.innerHTML='';
+    el.appendChild(input);
+    let done=false;
+    const restore=()=>{ window.__ovAddrEditing=null; el.innerHTML=original; };
+    const finish=async(save)=>{
+      if(done) return;
+      done=true;
+      if(!save){ restore(); return; }
+      const addr=input.value.trim();
+      if(!addr){ done=false; alert('地址不可空白'); input.focus({preventScroll:true}); return; }
+      if(addr===old){ restore(); return; }
+      input.disabled=true;
+      const r=await post(`/api/orders/${oid}/edit-pickup`,{pickup:addr});
+      if(r&&r.ok===false){ alert(r.error||'改地址失敗'); restore(); return; }
+      if(typeof showToast==='function') showToast('✅ 上車地址已更新'+((r&&r.geocoded)?'（含定位）':'（未定位到座標）'));
+      window.__ovAddrEditing=null;
+      refresh();
+    };
+    ['click','mousedown','touchstart'].forEach(evt=>input.addEventListener(evt,e=>e.stopPropagation()));
+    input.addEventListener('keydown', e=>{
+      if(e.key==='Enter'){ e.preventDefault(); input.blur(); }
+      else if(e.key==='Escape'){ e.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', ()=>finish(true));
+    input.focus({preventScroll:true});
+    input.select();
+  }
+  async function signupOrder(id){
+    const K='su'+id; if(busy.has(K)) return; busy.add(K);
+    optimisticSignup.add(id); rerender();
+    clearTimeout(_optWatch[id]); _optWatch[id]=setTimeout(function(){ optimisticSignup.delete(id); delete _optWatch[id]; rerender(); }, 5000);
+    try{
+      const r=await post(`/api/driver/${DID}/signup`,{order_id:id});
+      if(r&&r.ok===false){
+        optimisticSignup.delete(id); clearTimeout(_optWatch[id]); delete _optWatch[id];
+        if(!r.superseded&&!r.taken) alert(r.neterr ? '網路不穩,報名可能沒送出,請重新整理再試。' : '無法報名:你的狀態異常(已下馬 / 已在揹娃娃?),請重新整理。');
+      } else {
+        clearTimeout(_optWatch[id]); delete _optWatch[id];
+      }
+    } finally { busy.delete(K); refresh(); }
+  }
+  // 溢單「接走」：先跳出跟首頁一模一樣的大接單卡 → 開卡當下就鎖定 id、看清地址再確認。
+  //   → 清單在背後怎麼位移都不影響(claim 的是鎖定的 id)、也不會誤按到替補上來的下一單 = 解 race。
+  function claimOrder(id){
+    const o=((lastData&&lastData.overflow)||[]).find(function(x){return x.id===id;});
+    if(!o){ doClaimOrder(id); return; }
+    const isLine=(o.source==='line');
+    const lineTag=isLine?'<span style="display:inline-block;background:#06C755;color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;margin-left:6px">📱 LINE叫車</span>':'';
+    const addr=addrPending(o)?'📻 無線電詢問班長':(o.pickup_normalized||'—');
+    const ph=o.has_phone?`<div class="ophone"><div><div class="olabel">客人電話</div><div class="pn">${o.phone}</div></div><div class="ci">📞</div></div>`:'';
+    const note=o.note?`<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;font-weight:600">📝 ${o.note}</div>`:'';
+    const rush=o.red?`<div class="locknote" style="margin:0 0 8px">🔥 逾 5 分待援 · 接走算衝趟（保留你的排班順位）</div>`:'';
+    document.getElementById('ovcWrap').innerHTML=
+      `<div class="acceptBig"><div class="aibadge">🎯 溢單池 · 接走這張${lineTag}</div>${rush}${note}
+        <div class="olabel">上車地點</div><div class="opickup">${addr}</div>${ph}
+        <div class="obtns two" style="margin-top:6px"><button class="btn skip" onclick="closeOvc()">取消</button><button class="btn join" onclick="doClaimOrder('${o.id}')">${o.red?'🔥 接走（衝趟）':'🙋 確定接走'}</button></div></div>`;
+    document.getElementById('ovcWrap').style.display='block';
+    document.getElementById('ovcMask').classList.add('show');
+  }
+  function closeOvc(){ const w=document.getElementById('ovcWrap'); if(w)w.style.display='none'; const m=document.getElementById('ovcMask'); if(m)m.classList.remove('show'); }
+  async function doClaimOrder(id){
+    const K='cl'+id; if(busy.has(K)) return; busy.add(K); closeOvc();
+    try{
+      const r=await post(`/api/driver/${DID}/claim`,{order_id:id});
+      if(r&&r.ok===false&&!r.superseded){ alert(r.taken ? '這張剛被別人接走了 🙏' : (r.neterr ? '網路不穩,接單可能沒送出,請重新整理再試。' : '接單失敗:你的狀態異常,請重新整理。')); }
+    } finally { busy.delete(K); document.querySelector('.navi[data-s=home]').click(); refresh(); }
+  }
+  async function giveup(id){ const K='gv'+id; if(busy.has(K)) return; busy.add(K); dismissed.add(id); optimisticSignup.delete(id); clearTimeout(_optWatch[id]); delete _optWatch[id]; hideSheet(); rerender(); try{ await post(`/api/driver/${DID}/cancel-signup`,{order_id:id}); } finally { busy.delete(K); } }
+  function reportError(kind, orderId, reason, detail){ try{ fetch(`/api/driver/${DID}/report-error`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind,order_id:orderId||null,reason:reason||null,detail:detail||null})}); }catch(e){} }
+  function reportProblem(){ const t=prompt('請描述你遇到的問題(例:接不到單、當機、按了沒反應…):',''); if(t && t.trim()){ reportError('manual', null, '司機手動回報', t.trim()); alert('已回報後台,謝謝!'); } }
+  async function complete(id){ openFare('✅ 完成載客 · 本趟車資', async f=>{
+    const ll=lastSelf;                       // 下車點 = 司機目前 GPS
+    let addr=null; if(ll) addr=await reverseGeocode(ll);   // 反查地址
+    await post(`/api/orders/${id}/complete`,{driver_id:DID,fare:f,
+      lat:ll?ll.lat:null, lng:ll?ll.lng:null, address:addr});
+    refresh();
+  }); }
+  function showToast(msg){ var t=document.getElementById('resultToast'); if(!t){alert(msg);return;} var x=document.getElementById('resultTxt'); if(x){x.textContent=msg;}else{t.textContent=msg;} t.classList.add('show'); t.onclick=function(){t.classList.remove('show');}; clearTimeout(window.__toastTm); window.__toastTm=setTimeout(function(){t.classList.remove('show');},4500); }
+  async function reassign(id,source){
+    if(!confirm('確認要把這張單再派出去嗎？\n\n再派後這張單會回到派車池，其他司機可以接走。')) return;
+    const r=await post(`/api/orders/${id}/reassign`,{driver_id:DID});
+    if(r&&r.ok===false&&!r.superseded){ alert(r.error||'再派失敗'); return; }
+    if(source==='radio') showToast('✅ 已丟回派車池 — 記得在無線電上喊一聲!');
+    refresh();
+  }
+  async function noShow(id){ if(confirm('確認乘客未到？將進入空車補償順位')){ await post(`/api/orders/${id}/no-show`,{driver_id:DID}); refresh(); } }
+  function addResv(){ document.getElementById('resvName').value=''; document.getElementById('resvAddr').value=''; document.getElementById('resvTime').value=''; document.getElementById('resvMask').classList.add('show'); document.getElementById('resvSheet').classList.add('show'); }
+  function closeResv(){ document.getElementById('resvMask').classList.remove('show'); document.getElementById('resvSheet').classList.remove('show'); }
+  async function submitResv(){ const name=document.getElementById('resvName').value.trim(); const addr=document.getElementById('resvAddr').value.trim(); const t=document.getElementById('resvTime').value; if(!name||!addr||!t){ alert('請填寫預約人、地址、預約時間'); return; } closeResv(); await post('/api/reservations',{name,address:addr,reserve_at:t}); refresh(); }
+  async function delResv(id){ if(confirm('刪除此預約？')){ await fetch('/api/reservations/'+id,{method:'DELETE'}); refresh(); } }
+
+  function hideSheet(){ document.getElementById('sheet').classList.remove('show'); }
+  function showMini(txt,cls){ document.getElementById('miniTxt').textContent=txt; const m=document.getElementById('miniBar'); m.className=''; m.classList.add('show', cls||'ride'); }
+  function hideMini(){ document.getElementById('miniBar').classList.remove('show'); }
+  function goHomeExpand(){ var t=document.querySelector('.navi[data-s='+(window.GO?'overflow':'home')+']'); if(t) t.click(); if(window.GO){ try{ refresh(); }catch(e){} } }
+
+  // 載客卡：縮小到底部迷你列（看地圖）/ 展開；🧭 一鍵跳 Google Maps 真導航（免費，消費者版 App）
+  let sheetMin=false, sheetMinFor=null, curOid=null, curPickup='';
+  function navTo(){ if(!curPickup) return; const q=/花蓮|吉安|新城|壽豐/.test(curPickup)?curPickup:('花蓮 '+curPickup); window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)+'&travelmode=driving','_blank'); }
+  function minimizeSheet(){ if(!curOid) return; sheetMin=true; sheetMinFor=curOid; autoMinForNew=false; hideSheet(); showMini('✅ 載客中 · '+(curPickup||'—')+' · 點我展開','ride'); }
+  function expandSheet(){ sheetMin=false; sheetMinFor=null; refresh(); }
+  function setWorkTab(n){ workTab=n; refresh(); }   // 書籤 ①載客 / ②背娃娃 切換
+  async function makeupOrder(oid){   // D2 補班：班長/管理員保留排班順位接單（機制同衝趟，只改名為補班）
+    if(!confirm('用「補班」接這張單？\n會保留你的排班順位，完成這趟後回到原順位。')) return;
+    try{
+      const r=await fetch('/api/orders/'+oid+'/makeup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({driver_id:DID})});
+      const j=await r.json().catch(()=>({}));
+      if(j&&j.ok){ workTab=1; refresh(); }
+      else alert(j.error||'補班失敗（可能已被接走，或你手上已有 2 趟）');
+    }catch(e){ alert('補班失敗：'+e); }
+  }
+  function onMiniTap(){ const sid=(document.querySelector('.screen.active')||{}).id; const canExpand=(sid==='home'||sid==='overflow'); if(canExpand && sheetMin){ expandSheet(); } else { goHomeExpand(); } }
+
+  
+    // ── 🚗 539go 專屬渲染 ──
+    function _goEsc(s){ return String(s==null?"":s).replace(/[<>&]/g,function(c){return{"<":"&lt;",">":"&gt;","&":"&amp;"}[c];}); }
+    function goFillMe(me){
+      me=me||{};
+      var pn=document.getElementById('pName'); if(pn) pn.textContent=me.name||'—';
+      var ps=document.getElementById('pSub'); if(ps) ps.textContent=(me.plate||'')+(me.code?(' · 代號 '+me.code):'');
+      var rs=document.getElementById('goRuleSec'); if(rs) rs.textContent=(me.go_open_sec||120);
+      var box=document.getElementById('goMeBox');
+      if(box){
+        var st={pending:'審核中',approved:'已通過',suspended:'已停權',rejected:'已拒絕'}[me.review_status]||me.review_status||'';
+        box.innerHTML=
+          '<div class="li"><div class="lt">審核狀態</div><div class="rt act">'+_goEsc(st)+'</div></div>'+
+          '<div class="li"><div class="lt">代號</div><div class="rt act">'+_goEsc(me.code||'—')+'</div></div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px">'+
+            '<div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center"><div style="font-size:27px;font-weight:900;color:var(--brand2)">'+(me.month_claims||0)+'</div><div style="font-size:12px;color:var(--gray);margin-top:2px">本月派遣趟次</div></div>'+
+            '<div style="background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center"><div style="font-size:27px;font-weight:900;color:#FB7185">$'+(me.month_due||0)+'</div><div style="font-size:12px;color:var(--gray);margin-top:2px">本月應繳</div></div>'+
+          '</div>'+
+          '<div class="li"><div class="lt" style="font-size:12.5px;color:var(--gray)">每月基本費 $'+(me.base_fee||500)+' ＋ 每成功接單 $'+(me.per_claim||15)+'（老闆親收）</div></div>';
+      }
+    }
+    function goOrderCard(o, mode, bare){
+      var pk=_goEsc(o.pickup||'（地址待補）');
+      var ph=o.has_phone?('<div class="ophone"><div><div class="olabel">客人電話</div><div class="pn">'+_goEsc(o.phone||'')+'</div></div><div class="ci">📞</div></div>'):'';
+      var note=o.note?('<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;font-weight:600">📝 '+_goEsc(o.note)+'</div>'):'';
+      var npn=(!o.has_phone)?('<div style="background:#fff3e0;color:#e65100;border:1px solid #ffcc80;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:13.5px;font-weight:600">📻 此趟沒電話(無線電叫車),但客人基本上會在原地等、不會跑掉</div>'):'';
+      var badge, btns='', extra='';
+      if(mode==='active'){
+        badge='<div class="aibadge" style="background:var(--brand2)">🚗 載客中 · 前往上車點</div>';
+        var _ct=o.go_claimed_at?Date.parse(String(o.go_claimed_at).replace(' ','T')):0; var _nm=_ct?Math.max(0,Math.ceil((300000-(Date.now()-_ct))/60000)):0;
+        var _ncb=_nm<=0?'<button class="btn warn" onclick="goNoCar(\''+o.id+'\')">乘客未到</button>':'<button class="btn warn" style="opacity:.45" onclick="alert(\'接單未滿 5 分鐘(還要 '+_nm+' 分)才能壓乘客未到\')">乘客未到('+_nm+'分)</button>';
+        btns='<div class="obtns two"><button class="btn skip" onclick="goReturn(\''+o.id+'\')">再派</button>'+_ncb+'</div><div class="obtns one" style="margin-top:10px"><button class="btn done" onclick="goComplete(\''+o.id+'\')">完成載客</button></div>';
+      } else if(mode==='carry'){
+        badge='<div class="aibadge" style="background:#8B5CF6">🍼 背娃娃 · 下一趟(手上已 2 趟)</div>';
+        extra='<div class="locknote" style="margin-top:6px">完成上面這趟後,這張自動變成你的載客單。手上已 2 趟,不能再接新單。</div>';
+        btns='<div class="obtns one" style="margin-top:8px"><button class="btn skip" onclick="goReturn(\''+o.id+'\')">再派這張</button></div>';
+      } else {
+        badge=o.red?'<div class="aibadge" style="background:#EF4444">🔴 逾時待援 · 接走</div>':'<div class="aibadge">🎯 待接單</div>';
+        btns='<div class="obtns one"><button class="btn join" onclick="goClaimConfirm(\''+o.id+'\')">🙋 接走這張</button></div>';
+      }
+      var _inner=badge+'<div class="olabel" style="margin-top:8px">上車地點</div><div class="opickup" style="font-size:21px">'+pk+'</div>'+note+npn+ph+'<div style="font-size:12.5px;color:var(--gray);margin:6px 0 2px">'+_goEsc(o.fare_label||'照表收費')+'</div>'+extra+btns;
+      return bare?_inner:('<div class="block" style="padding:13px;margin:0 14px 12px">'+_inner+'</div>');
+    }
+    function goOrdersHtml(d){
+      var mineCount=(d.active?1:0)+(d.carry?1:0);
+      var os=d.orders||[];
+      if(mineCount>=2){ return '<div class="nextempty" style="margin:16px 14px">手上已有 2 趟(載客+背娃娃),<br>完成一趟才能再接新單。<br>下方載客卡可切換 ①載客 / ②背娃娃。</div>'; }
+      if(os.length){ return os.map(function(o){return goOrderCard(o,'open');}).join(''); }
+      return '<div class="nextempty" style="margin:20px 14px">目前沒有可接的單。<br>有溢單滿 '+((d.me&&d.me.go_open_sec)||120)+' 秒沒人接時會出現在這裡。</div>';
+    }
+    function goSheet(d){
+      var sheet=document.getElementById('sheet'), body=document.getElementById('sheetBody'), ov=document.getElementById('ovBody');
+      if(!sheet||!body) return;
+      var active=d.active, carry=d.carry;
+      if(!active){ try{ hideSheet(); }catch(e){} try{ hideMini(); }catch(e){} if(ov) ov.style.paddingBottom=''; return; }
+      curOid=active.id; curPickup=active.pickup||'';
+      var sid=(document.querySelector('.screen.active')||{}).id;
+      if(sid!=='overflow'){ try{ hideSheet(); }catch(e){} showMini('✅ 載客中 · '+(active.pickup||'—')+' · 點我回接單','ride'); if(ov) ov.style.paddingBottom=''; return; }
+      if(sheetMin && sheetMinFor===active.id){ try{ hideSheet(); }catch(e){} showMini('✅ 載客中 · '+(active.pickup||'—')+' · 點我展開','ride'); if(ov) ov.style.paddingBottom='120px'; return; }
+      sheetMin=false; try{ hideMini(); }catch(e){}
+      var hasCarry=!!carry; if(!hasCarry) workTab=1;
+      var tab=(workTab===2 && hasCarry)?2:1;
+      var t2sub=hasCarry?'下一趟已排定':'目前沒有';
+      var t2badge=hasCarry?'<span class="dot2">🍼</span>':'';
+      var pk1=_goEsc(String(active.pickup||'—').slice(0,11));
+      var tabbar='<div class="worktabs"><div class="worktab '+(tab===1?'on':'')+'" onclick="setWorkTab(1)">① 載客中<small>'+pk1+'</small></div><div class="worktab t2 '+(tab===2?'on':'')+'" onclick="setWorkTab(2)">② 背娃娃'+t2badge+'<small>'+t2sub+'</small></div></div>';
+      var cardHtml=(tab===2 && hasCarry)?goOrderCard(carry,'carry',true):goOrderCard(active,'active',true);
+      var ridebar='<div class="ridebar" onclick="minimizeSheet()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>✅ 已接單 · 載客中</span><span style="font-size:14px;font-weight:800;opacity:.92;white-space:nowrap">⌄ 點這排縮小</span></div>';
+      body.innerHTML=ridebar+'<div class="workwrap">'+tabbar+cardHtml+'</div>';
+      sheet.classList.add('show');
+      if(ov) ov.style.paddingBottom='52vh';
+    }
+    function renderGo(d){
+      window.lastData=d; try{ lastData=d; }catch(e){}
+      var me=d.me||{}; window.lastMe=me; try{ lastMe=me; }catch(e){}
+      goFillMe(me);
+      var ov=document.getElementById('ovBody'); if(ov) ov.innerHTML=goOrdersHtml(d);
+      var sub=document.getElementById('ovSub');
+      if(sub) sub.textContent=(me.review_status!=='approved')?'帳號審核中，通過後才能接單':(me.billing_status!=='normal'?'帳務異常，暫停接單':((d.orders||[]).length+' 張待接'));
+      try{ goSheet(d); }catch(e){ console.error('goSheet',e); }
+      if((document.querySelector('.screen.active')||{}).id==='elder'){ try{ renderElder(); }catch(e){} }
+    }
+    function goClaimConfirm(id){
+      var o=null; try{ o=((window.lastData||{}).orders||[]).filter(function(x){return x.id===id;})[0]; }catch(e){}
+      if(!o){ goClaim(id); return; }
+      var addr=_goEsc(o.pickup||'（地址待補）');
+      var ph=o.has_phone?`<div class="ophone"><div><div class="olabel">客人電話</div><div class="pn">${_goEsc(o.phone||'')}</div></div><div class="ci">📞</div></div>`:'';
+      var npn=(!o.has_phone)?`<div style="background:#fff3e0;color:#e65100;border:1px solid #ffcc80;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:13.5px;font-weight:600">📻 此趟沒電話(無線電叫車),但客人基本上會在原地等、不會跑掉</div>`:'';
+      var note=o.note?`<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;font-weight:600">📝 ${_goEsc(o.note)}</div>`:'';
+      var rush=o.red?`<div class="locknote" style="margin:0 0 8px">🔥 逾 5 分待援 · 接走算衝趟</div>`:'';
+      var w=document.getElementById('ovcWrap'); if(!w){ goClaim(id); return; }
+      w.innerHTML=`<div class="acceptBig"><div class="aibadge">🎯 接單區 · 接走這張</div>${rush}${note}<div class="olabel">上車地點</div><div class="opickup">${addr}</div>${npn}${ph}<div class="obtns two" style="margin-top:6px"><button class="btn skip" onclick="closeOvc()">取消</button><button class="btn join" onclick="goClaim('${o.id}')">${o.red?'🔥 確定接走（衝趟）':'🙋 確定接走'}</button></div></div>`;
+      w.style.display='block';
+      var m=document.getElementById('ovcMask'); if(m) m.classList.add('show');
+    }
+    async function goClaim(id){ try{ closeOvc(); }catch(e){} try{ var r=await fetch('/api/go/'+DID+'/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}); var j=await r.json(); if(!j.ok){ alert(j.reason||j.error||'這張已被別的司機接走了'); } refresh(); }catch(e){ alert('網路不穩,請重試'); } }
+    async function goComplete(id){ if(!confirm('確定完成這趟載客？')) return; try{ await fetch('/api/go/'+DID+'/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}); refresh(); }catch(e){} }
+    async function goReturn(id){ if(!confirm('確定再派這張單？(退回派車池,再派仍收 $15 派遣費)')) return; try{ await fetch('/api/go/'+DID+'/return',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}); refresh(); }catch(e){} }
+    async function goNoCar(id){ if(!confirm('確定回報乘客未到？')) return; var reason=prompt('說明（可留空）','')||''; try{ await fetch('/api/go/'+DID+'/no-car',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id,reason:reason})}); refresh(); }catch(e){} }
+
+    function render(d){
+      if(window.GO){ try{ return renderGo(d); }catch(e){ console.error("renderGo",e); return; } }
+    // 狀態列
+    const me=d.me, c=d.counts;
+    // 🧪「以一般司機檢視」:管理員/工程師測試用。純前端把 me 的派車旗標關掉→所有派車鈕消失;帳號權限、後台登入完全不受影響
+    const _realDispatcher = !!(me.is_leader||me.is_admin||me.can_dispatch);
+    if(_realDispatcher && localStorage.getItem('viewAsDriver')==='1'){ me.is_leader=false; me.is_admin=false; me.can_dispatch=false; }
+    { var _vr=document.getElementById('vadRow'); if(_vr) _vr.style.display=_realDispatcher?'flex':'none'; applyVadSwitch(); }
+    lastMe=me; lastData=d;
+    if(optimisticSignup.size){ const _live=new Set((d.broadcasting||[]).map(function(o){return o.id;})); optimisticSignup.forEach(function(id){ if(!_live.has(id)){ optimisticSignup.delete(id); clearTimeout(_optWatch[id]); delete _optWatch[id]; } }); }
+    if(!_elderPreloaded){ _elderPreloaded=true; setTimeout(function(){ try{ if(lastMe && !lastMe.elder_native && lastMe.card_reader_id){ renderElder(); } }catch(e){} }, 1200); }   // 預載敬老 iframe
+    if((document.querySelector('.screen.active')||{}).id==='elder') renderElder();   // 敬老頁正開著且 token 變了才重整
+    document.getElementById('meName').textContent=me.name;
+    document.getElementById('idleN').textContent=c.idle;
+    document.getElementById('myPos').textContent=me.pos_label||'—';
+    const _ld=(d.online||[]).find(o=>o.is_leader); const _lm=document.getElementById('leadMini'); if(_lm) _lm.textContent=_ld?_ld.name.trim():'—';   // 舊版頂欄的「班長」格
+
+    // 上下線（上班/收工）：下線時用遮罩蓋住首頁，個人頁切換鈕也跟著變
+    const online = me.is_online !== false;
+    curOnline = online;
+    const ov=document.getElementById('offlineOverlay');
+    if(ov) ov.style.display = online ? 'none' : 'flex';
+    const shTxt=document.getElementById('shiftTxt'), shRow=document.getElementById('shiftRow');
+    if(shTxt){
+      shTxt.textContent = online ? '🔴 收工下線' : '🟢 上線開始排班';
+      shTxt.style.color = online ? 'var(--busyTx)' : 'var(--idleTx)';
+    }
+    if(!online){  // 下線時狀態列直接顯示，其餘照常更新
+      const stEl0=document.getElementById('stateLbl');
+      if(stEl0) stEl0.innerHTML='<span class="dot" style="background:#8A94A6"></span>已收工（下線）';
+    }
+    mounted = me.state!=='下馬';
+    document.getElementById('mountIco').textContent='🐴';
+    document.getElementById('mountTxt').textContent=mounted?'下馬':'上馬';
+    const mb=document.getElementById('mountBtn');
+    mb.classList.toggle('mount-on', mounted);
+    mb.classList.toggle('mount-off', !mounted);
+    const stEl=document.getElementById('stateLbl');
+    const stColor = carColor(me);   // 統一用地圖那套 6 色配色
+    stEl.innerHTML=`<span class="dot" style="background:${stColor}"></span>${me.pos_tier==='rush'?(me.pos_label||'衝趟中'):me.state}`;
+
+    // 攔馬：出車（出班）中就暗掉，不能再攔；回程：只有出班狀態才能壓
+    const out = me.state==='出班';
+    document.getElementById('departBtn').classList.toggle('off', out);
+    meterOccupied = d.meter_occupancy==='occupied';
+    document.getElementById('returnBtn').classList.toggle('off', !out || meterOccupied || !!d.carry);   // 空車燈未亮→鎖回程；#6 有背娃娃也鎖(得先處理背娃娃)
+    // 上下馬：出班中暗掉，回到排班/空班才可上下馬
+    mb.classList.toggle('off', out);
+
+    // 揹娃娃：平常暗（off），搶到下一單才亮起來可按（lit）
+    carryOrder=d.carry;
+    const cb=document.getElementById('carryBtn');
+    cb.classList.toggle('off', !d.carry);
+    cb.classList.toggle('lit', !!d.carry);
+    document.getElementById('carryDot').style.display=d.carry?'flex':'none';
+
+    // 派車回合通知：全線上司機都看得到橫幅；但只有「有壓報名或放棄」的司機才出聲
+    const sr=d.round_result;
+    if(sr && sr.round_id!==lastResultId && online){
+      lastResultId=sr.round_id;
+      const engaged = sr.signed_up || dismissed.has(sr.round_id);   // 報名 or 放棄過這張單 = 有參與
+      let main, voice;
+      const winTxt=(sr.winner_names||[]).filter(Boolean).join('、')||'—';
+      const loseLine='';
+      if(sr.kind==='win'){                    // 得標本人
+        main=`🎉 您得標<br>請前往載客${loseLine}`; voice=VOICE_WIN;
+      }else if(sr.kind==='empty'){            // 流標：全線徵求勇士
+        main=`📣 此次任務無人報名<br>徵求勇士一名`; voice=VOICE_EMPTY;
+      }else if(sr.missing>0){                  // 還缺車 → 全線都提示「還差M台車」(取代非得標者的舊訊息)
+        main=`📣 還差 ${sr.missing} 台車<br>請踴躍報名`; voice=`還差${sr.missing}台車，請踴躍報名`;
+      }else{                                   // done：報名結束，報得標者
+        main=`📣 報名結束 — ${winTxt} 得標${loseLine}`; voice=VOICE_OTHER;
+      }
+      showResult(main);   // 橫幅永遠顯示（報名結果還是看得到）
+      // 流標「徵求勇士」要喊全線 → 不限 engaged，所有上線司機都出聲；其餘結果只吵有報名/放棄過的人
+      if(engaged || sr.kind==='empty' || sr.missing>0){   // 還缺車也喊全線(不限有沒有報名)
+        beep('result'); if(navigator.vibrate) navigator.vibrate([200,80,200]);
+        playVoice(voice);
+      }
+    }
+
+    // 跳錶自動回程通知：跳錶偵測下車 → 後端自動回排班 → 這裡彈慶祝動畫
+    const mev=d.meter_event;
+    if(mev && mev.id!==lastMeterTs){
+      lastMeterTs=mev.id;
+      showMeter(mev);
+      beep('result'); if(navigator.vibrate) navigator.vibrate([120,60,120,60,220]);
+      try{ playVoice('跳錶偵測下車，自動回程'); }catch(e){}
+    }
+
+    // sheet 狀態機：載客中（可同時報名新單揹娃娃）> 純廣播報名
+    const sheet=document.getElementById('sheet'), body=document.getElementById('sheetBody');
+    // 一張我還沒放棄、可報名的新廣播單（下馬中不接）
+    const open=d.broadcasting.filter(o=>!dismissed.has(o.id));
+    const newOrder=(open.length && me.state!=='下馬') ? open[0] : null;
+    if(newOrder && newOrder.id!==lastBroadcastId && !newOrder.signed_up){ beep('order'); if(navigator.vibrate) navigator.vibrate([500,120,500,120,700]); lastBroadcastId=newOrder.id;
+      if(d.active && !d.carry){ sheetMin=true; sheetMinFor=d.active.id; autoMinForNew=true; }   /* #5 載客中(手上未滿2趟)來新單 → 自動縮小載客卡、讓新單大卡跳出，跟排班中接單一樣 */
+    }
+
+    // 新單區塊（報名 / 已報名）。compact=true 用於載客中下方的揹娃娃提示
+    // 報名卡「內容」（不含外框；呼叫端決定包 acceptBig 或放進書籤②）。big=大字上車地點
+    const bcast=(o,big)=>{
+      const ph=displayPhone(o);
+      const need=o.batch_id ? d.broadcasting.filter(x=>x.batch_id===o.batch_id).length : 0;
+      const needTag=need>1?` · 需要 ${need} 台車`:'';
+      const head=(o.source==='line')?`<div class="aibadge" style="background:#06C755">📱 LINE 叫車${needTag}</div>`:`<div class="aibadge">🤖 AI 接聽派單${needTag}</div>`;
+      const pk=`<div class="olabel">上車地點</div><div class="opickup"${big?'':' style="font-size:23px"'}>${addrPending(o)?'📻 無線電詢問班長':o.pickup_normalized}</div>`;
+      const phone=ph?`<div class="ophone"><div><div class="olabel">客人電話</div><div class="pn">${ph}</div></div><div class="ci">📞</div></div>`:'';
+      const noteBox=o.note?`<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;font-weight:600">📝 ${o.note}</div>`:'';
+      if(optimisticSignup.has(o.id) || o.signed_up){
+        const _lbl = o.signed_up ? '✋ 已報名，等待仲裁中…' : '⏳ 報名送出中…';
+        return head+pk+phone+noteBox+`<div class="waiting">${_lbl}</div>
+          <div class="queuehint">你目前 <b>${me.pos_label||''}</b>，依三層順位決定得標</div>`;
+      }
+      // #3 補班：一般司機沒有此鈕；當班班長/管理員才有，一班限一次、用過就暗掉（me.can_makeup 由後端算）
+      const isLeaderish=!!(me.is_leader||me.is_admin);
+      const mkRow = !isLeaderish ? ''
+        : (me.can_makeup
+            ? `<div class="obtns one" style="margin-top:10px"><button class="btn warn" onclick="makeupOrder('${o.id}')">🩹 補班（保留排班順位接單）</button></div>`
+            : `<div class="obtns one" style="margin-top:10px"><button class="btn warn" style="opacity:.38;cursor:default" onclick="alert('這一班的補班已經用過了（一班限一次；下次上線重置）')">🩹 補班（本班已用過）</button></div>`);
+      return head+pk+phone+noteBox+`<div class="obtns two"><button class="btn skip" onclick="giveup('${o.id}')">放棄</button><button class="btn join" onclick="signupOrder('${o.id}')">報名搶單</button></div>${mkRow}
+        <div class="queuehint">你目前 <b>${me.pos_label||''}</b>，報名後依順位仲裁</div>`;
+    };
+
+    // 完整工作卡：首頁與溢單池都顯示；其他分頁收成底部迷你列（不擋內容）
+    const activeScreen=(document.querySelector('.screen.active')||{}).id;
+    const onHome=activeScreen==='home';
+    const onWorkSheetPage = onHome || activeScreen==='overflow';   // 首頁+溢單池都彈完整接單卡/載客卡（工作卡有縮小鍵+下滑，不會卡死；使用者要溢單頁也跳卡）
+    const renderActive=()=>{
+      const o=d.active, ph=displayPhone(o), phHref=phoneHref(o), phTag=phHref?'a':'div';
+      curOid=o.id; curPickup=o.pickup_normalized||'';   // 給「導航 / 縮小」用
+      const canReassign=true;   // 所有單(含 radio)都可再派；radio 再派後提醒「在無線電上喊一聲」
+      const changed=(o.pickup_changed||0)>0;   // LINE 客人改了上車點 → 警告 + 再派免費
+      const noteBar=o.note?`<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;font-weight:600">📝 ${o.note}</div>`:'';
+      const _ut=o.urged_at?Date.parse(String(o.urged_at).replace(' ','T')):0; const _urged=_ut&&(Date.now()-_ut<15*60000);   // (c)催車 ping:15分內被催
+      if(_urged){ const _uk='urged_'+o.id; if(localStorage.getItem(_uk)!==String(o.urged_at)){ localStorage.setItem(_uk,String(o.urged_at)); try{ beep('result',true); }catch(e){} if(navigator.vibrate) navigator.vibrate([120,60,120,60,120]); } }
+      const urgeBar=_urged?`<div style="background:#fee2e2;color:#991b1b;border:2px solid #ef4444;border-radius:11px;padding:11px 13px;margin:8px 0;font-weight:800;font-size:15px;text-align:center;line-height:1.5">💢 客人又打來催車了！<br><span style="font-size:13px;font-weight:600">請盡快前往，或用無線電回報狀況</span></div>`:'';
+      const warnBar=changed?`<div style="background:#fff3cd;color:#7a5b00;border:2px solid #ffc107;border-radius:11px;padding:11px 13px;margin:8px 0;font-weight:800;font-size:15px;text-align:center;line-height:1.5">⚠️ 客人改了上車點！<br><span style="font-size:13px;font-weight:600">請確認新地址；不順路可按「再派」（改點免費、不收派遣費）</span></div>`:'';
+      // #12 接單滿 10 分鐘才能壓「乘客未到」（本機記接單時間,跨重整有效;每 2 秒輪詢自動解鎖）
+      let _at=localStorage.getItem('accept_'+o.id); if(!_at){ _at=String(Date.now()); localStorage.setItem('accept_'+o.id,_at); }
+      const _mins=Math.max(0,Math.ceil((600000-(Date.now()-parseInt(_at)))/60000));
+      const _noBtn=_mins<=0
+        ? `<button class="btn skip" onclick="noShow('${o.id}')">乘客未到</button>`
+        : `<button class="btn skip" style="opacity:.45" onclick="alert('接單未滿 10 分鐘（還要 ${_mins} 分）才能壓乘客未到')">乘客未到（${_mins}分後）</button>`;
+      const actRow=canReassign
+        ? `<div class="obtns three"><button class="btn warn" onclick="reassign('${o.id}','${o.source||''}')">${changed?'再派（免費）':'再派'}</button>${_noBtn}</div>`
+        : `<div class="obtns one">${_noBtn}</div>`;
+      const hasCarry=!!carryOrder;
+      if(!hasCarry && !newOrder) workTab=1;   // 書籤② 沒東西可看 → 強制回 ①
+      // 書籤① = 載客卡（放大）
+      const tab1=`${urgeBar}${warnBar}${noteBar}
+        <div class="olabel">上車地點</div><div class="opickup">${addrPending(o)?'📻 無線電詢問班長':o.pickup_normalized}</div>
+        ${ph?`<${phTag} class="ophone"${phHref}><div><div class="olabel">客人電話</div><div class="pn">${ph}</div></div><div class="ci">📞</div></${phTag}>`:''}
+        ${NAV_ENABLED?`<div class="obtns one" style="margin-top:10px"><button class="btn join" onclick="navTo()">🧭 Google 導航</button></div>`:''}
+        ${actRow}
+        <div class="obtns one" style="margin-top:12px"><button class="btn done" onclick="complete('${o.id}')">完成載客</button></div>`;
+      // 書籤② = 背娃娃(2趟) / 可搶下一單 / 暫無
+      let tab2;
+      if(hasCarry){
+        const c2=carryOrder, cph=displayPhone(c2);
+        tab2=`<div class="aibadge" style="background:var(--brand2)">🍼 背娃娃 · 下一趟（手上已 2 趟）</div>
+          ${c2.note?`<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;font-weight:600">📝 ${c2.note}</div>`:''}
+          <div class="olabel">上車地點</div><div class="opickup">${addrPending(c2)?'📻 無線電詢問班長':c2.pickup_normalized}</div>
+          ${cph?`<div class="ophone"><div><div class="olabel">客人電話</div><div class="pn">${cph}</div></div><div class="ci">📞</div></div>`:''}
+          <div class="locknote" style="margin-top:6px">完成①這趟後，這張自動變成你的載客單。<br>身上已有背娃娃，不能再接新單。</div>`;
+      } else if(newOrder){
+        tab2=bcast(newOrder,true);
+      } else {
+        tab2=`<div class="nextempty">目前沒有下一趟。<br>有新單廣播時會出現在這裡，可直接搶來當背娃娃。</div>`;
+      }
+      // 書籤列 + 放大工作卡
+      const t2sub=hasCarry?'下一趟已排定':(newOrder?'有新單可搶':'目前沒有');
+      const t2badge=hasCarry?'<span class="dot2">🍼</span>':(newOrder?'<span class="dot2">新</span>':'');
+      const tabbar=`<div class="worktabs">
+        <div class="worktab ${workTab===1?'on':''}" onclick="setWorkTab(1)">① 載客中<small>${(curPickup||'—').replace(/[<>]/g,'').slice(0,11)}</small></div>
+        <div class="worktab t2 ${workTab===2?'on':''}" onclick="setWorkTab(2)">② 背娃娃${t2badge}<small>${t2sub}</small></div>
+      </div>`;
+      const html=`<div class="ridebar" onclick="minimizeSheet()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span>✅ 已得標，載客中</span><span style="font-size:14px;font-weight:800;opacity:.92;white-space:nowrap">⌄ 點這排縮小</span></div>
+        <div class="workwrap">${tabbar}${workTab===2?tab2:tab1}</div>`;
+      body.innerHTML=html; sheet.classList.add('show');
+    };
+    if(onWorkSheetPage){
+      if(d.active){
+        if(sheetMin && sheetMinFor===d.active.id){
+          if(newOrder && !carryOrder && !newOrder.signed_up && !optimisticSignup.has(newOrder.id)){
+            // #5 載客中來新單 → 新單「大接單卡」跳到前景（跟排班中一樣），載客卡收成底部迷你列（點一下回載客）
+            body.innerHTML=`<div class="acceptBig">${bcast(newOrder,true)}</div>`; sheet.classList.add('show');
+            showMini('✅ 載客中 · '+(d.active.pickup_normalized||'—')+' · 點我回到載客','ride');
+          } else if(autoMinForNew){
+            autoMinForNew=false; sheetMin=false; hideMini(); renderActive();   // #5 新單已消失/處理掉 → 自動還原載客卡（自動縮的自動還原，不用手動展開）
+          } else {
+            hideSheet();
+            showMini('✅ 載客中 · '+(d.active.pickup_normalized||'—')+' · 點我展開','ride');
+          }
+        }
+        else { sheetMin=false; hideMini(); renderActive(); }
+      }
+      else if(newOrder){ hideMini(); body.innerHTML=`<div class="acceptBig">${bcast(newOrder,true)}</div>`; sheet.classList.add('show'); }   // 沒載客、純新單 → 放大接單泡泡
+      else { hideMini(); hideSheet(); }
+    } else {
+      hideSheet();   // 其他分頁不彈完整卡
+      if(d.active){ showMini('✅ 載客中 · '+(d.active.pickup_normalized||'—'),'ride'); }
+      else if(newOrder){ showMini('🤖 新單廣播中 · 點我去接單','newo'); }
+      else { hideMini(); }
+    }
+
+    // 上線名單（班長/有派車權限者：點司機可代操作）
+    document.getElementById('listSub').textContent=`即時 ${c.online} 台車在線 · 空車 ${c.idle}`+( (me.is_leader||me.is_admin) ? ' · 點司機可代操作' : '');
+    // #6 全線可見：最近一趟「誰得標」（即時趟；不含溢單池）
+    const lr=document.getElementById('lastRound'); const sr2=d.round_result;
+    if(lr){
+      if(sr2 && ((sr2.winner_names&&sr2.winner_names.length) || sr2.kind==='empty')){
+        const w=(sr2.winner_names||[]).filter(Boolean).join('、');
+        lr.innerHTML=`<div class="block" style="padding:11px 13px"><div style="font-size:12px;font-weight:800;color:var(--brand2);margin-bottom:4px">📣 最近一趟派車結果</div>`+
+          (sr2.kind==='empty'?`<div style="font-size:13px;color:var(--red);font-weight:800">流標 · 無人報名</div>`:
+          `<div style="font-size:13.5px"><b>得標：</b>${w||'—'}</div>`)+`</div>`;
+        lr.style.display='block';
+      } else { lr.style.display='none'; }
+    }
+    // #13+#14 全線通知（接單 / 乘客未到）—— 全線都看得到
+    const lf=document.getElementById('lineFeed'); const evs=d.line_events||[];
+    if(lf){
+      if(evs.length){
+        lf.innerHTML=`<div class="block" style="padding:10px 13px"><div style="font-size:12px;font-weight:800;color:var(--brand2);margin-bottom:5px">📢 全線動態</div>`+
+          evs.slice().reverse().map(e=> e.kind==='noshow'
+            ? `<div style="font-size:13px;color:var(--red);font-weight:700;line-height:1.7">⚠️ ${e.name} 乘客未到</div>`
+            : `<div style="font-size:13px;line-height:1.7"><b style="color:var(--brand2)">🚕 ${e.name}</b> 接單${e.detail?('（'+e.detail+'）'):''}</div>`
+          ).join('')+`</div>`;
+        lf.style.display='block';
+      } else { lf.style.display='none'; }
+    }
+    const tierPill={comp:'comp',idle:'idle',out:'busy',carry:'carry',rush:'rush'};
+    const canDisp=!!(me.is_leader||me.is_admin);
+    document.getElementById('listBody').innerHTML=d.online.map(o=>{
+      let cls=o.state==='下馬'?'paused':(tierPill[o.pos_tier]||'idle');
+      let label=o.state==='下馬'?'下馬中':(o.pos_label||o.state);
+      const tap=canDisp;   // #2 有派車權限者連自己那列也能點、調狀態
+      const click=tap?` onclick="openDrvActions('${o.id}','${(o.name||'').trim()}')" style="cursor:pointer"`:'';
+      const chev=tap?'<span style="color:var(--gray);font-size:17px;margin-left:8px">⚙️</span>':'';
+      const stT=(o.state_at||'').slice(11,16);   // #8 該狀態更新時間 HH:MM
+      return `<div class="drvcard ${o.is_me?'me':''}"${click}><div class="l"><div class="em">${o.is_leader?'👑':'🚕'}</div><div><div class="nm">${o.name}${o.is_me?'（我）':''}${o.is_leader?'（班長）':''}</div><div class="pl">車隊編號 ${o.plate||''}</div></div></div><div class="r"><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="pill ${cls}">${label}</span>${stT?`<span style="font-size:10px;color:var(--gray)">⏱ ${stT}</span>`:''}</div>${chev}</div></div>`;
+    }).join('');
+
+    // 預約
+    document.getElementById('resvBody').innerHTML = d.reservations.length ? d.reservations.map(r=>{
+      const t=(r.reserve_at||'').replace('T',' ').slice(0,16);
+      const STMAP={pending:'待自動派車',dispatching:'🚕 派車中…',assigned:'✅ 已派出',overflow:'⚠️ 沒人接·已轉溢單'};
+      const st=STMAP[r.status]||'待派車';
+      const tipBadge=(r.tip>0)?`<span style="background:#ffe9d6;color:#d35400;font-weight:800;font-size:13px;padding:2px 9px;border-radius:9px;margin-left:6px">💰 小費 $${r.tip}</span>`:'';
+      return `<div class="rescard"><div class="top"><span>${t}${tipBadge}</span><span style="font-size:12px;color:var(--gray)">${st}</span></div><div class="bd"><div class="row"><b>預約人：</b>${r.name||'—'}</div><div class="row"><b>地址：</b>${r.address||'—'}</div><div style="text-align:right;margin-top:6px"><span onclick="delResv('${r.id}')" style="color:var(--red);font-weight:700;font-size:13px;cursor:pointer">刪除</span></div></div></div>`;
+    }).join('') : '<div style="text-align:center;color:var(--gray);padding:40px">目前沒有預約</div>';
+
+    // #7 溢單池：這裡只放真正溢單；派車/載客工作卡改由底部 sheet 顯示。
+    const ovs = d.overflow || [];
+    const waitingOvs = ovs.filter(o=>!o.taker_name);
+    const takenOvs = ovs.filter(o=>!!o.taker_name);
+    const ovOpen = waitingOvs.length;   // 待接（未承接溢單）張數
+    const ovDot = document.getElementById('ovDot');
+    if(ovDot){ ovDot.textContent = ovOpen; ovDot.style.display = ovOpen ? 'flex' : 'none'; }
+    const ovSub = document.getElementById('ovSub');
+    if(ovSub) ovSub.textContent = ovs.length ? `溢單待接 ${waitingOvs.length} 張 · 承接中 ${takenOvs.length} 張` : '目前沒有溢單';
+    const ovBody = document.getElementById('ovBody');
+    const ovEditing = ovBody && window.__ovAddrEditing && ovBody.querySelector('input[data-ovf-edit]');
+    const ovCard=o=>{
+      const taken = !!o.taker_name;
+      const callAt = (o.call_at||o.pool_at||'').slice(11,16);   // 來電時間 HH:MM
+      const red = !!o.red;   // #4 伺服器算：進池超過 5 分鐘且未承接 → 變紅；#5 此時接走算衝趟
+      const badge = taken ? ('🚕 '+o.taker_name+' 承接中')
+        : (red?'🔴 逾 5 分待援 · 接走算衝趟':'🎯 溢單 · 待接');
+      const ovLine = (o.source==='line') ? '<span style="display:inline-block;background:#06C755;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:6px">📱LINE</span>' : '';
+      return `<div class="ovcard${red?' ovred':''}${taken?' ovtaken':''}">
+        <div class="aibadge">${badge}${ovLine}</div>
+        <div class="olabel">上車地點${((me.is_leader&&me.is_online)||me.is_admin)?` <span style="font-size:11px;color:#2b6cb0;font-weight:700">· 點下方地址可改</span>`:''}</div><div class="opickup" style="font-size:16px;color:${addrPending(o)?'var(--gray)':'var(--ink)'}${((me.is_leader&&me.is_online)||me.is_admin)?';cursor:pointer;text-decoration:underline dotted #2b6cb0;text-underline-offset:4px':''}"${((me.is_leader&&me.is_online)||me.is_admin)?` onclick="editOvfAddr(this,'${o.id}', decodeURIComponent('${encodeURIComponent(addrPending(o)?'':(o.pickup_normalized||''))}'))" title="點一下改上車地址"`:''}>${addrPending(o)?'📻 無線電詢問班長':o.pickup_normalized}${((me.is_leader&&me.is_online)||me.is_admin)?` <span style="font-size:12px;color:#2b6cb0">✏️</span>`:''}</div>
+        ${o.has_phone?`<div style="margin-top:8px;font-size:15px;font-weight:700;color:var(--ink)">☎ ${o.phone}${o.phone_full?' <span style="color:#06C167;font-size:12px">· 全碼</span>':' <span style="color:var(--gray);font-size:11px;font-weight:400">· 接走後顯示全碼</span>'}</div>`:''}
+        <div style="font-size:12px;color:var(--gray);margin-top:7px">☎ 來電時間 ${callAt||'—'}</div>
+        ${o.note?`<div style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;border-radius:10px;padding:7px 11px;margin:8px 0 0;font-size:13.5px;font-weight:700">📝 ${o.note}</div>`:''}
+        ${taken
+          ? `<div style="margin-top:12px;text-align:center;font-weight:800;font-size:13.5px;color:var(--brand2)">由 ${o.taker_name} 承接中 · 司機回程後消失</div>`
+          : `<div class="obtns one" style="margin-top:12px"><button class="btn join" onclick="claimOrder('${o.id}')">${red?'🔥 接走（衝趟）':'🙋 接走這張'}</button></div>`}
+        ${(me.is_leader||me.is_admin)?`<div style="text-align:right;margin-top:8px">${cbSpan(o)}<span onclick="cancelOrder('${o.id}')" style="color:var(--red);font-weight:700;font-size:13px;cursor:pointer">🗑️ 班長刪單</span></div>`:''}
+      </div>`;
+    };
+    if(!ovEditing && ovBody) ovBody.innerHTML = ovs.length
+      ? `<div class="ovsection"><div class="ovhead"><span>待接單</span><b>${ovOpen} 張</b></div>${
+          waitingOvs.length ? waitingOvs.map(ovCard).join('') : '<div class="ovempty mini">目前沒有待接單</div>'
+        }</div>${
+          takenOvs.length ? `<div class="ovsection"><div class="ovhead taken"><span>承接中</span><b>${takenOvs.length} 張</b></div>${takenOvs.map(ovCard).join('')}</div>` : ''
+        }`
+      : '<div class="ovempty">目前沒有溢單 🎉<span>派出去沒人接的單會自動掉到這裡，供你自由挑</span></div>';
+
+    // 個人 + 記帳
+    document.getElementById('pName').textContent=me.name;
+    document.getElementById('pSub').textContent=`車隊編號 · ${me.state}`;
+    const leader=d.online.find(o=>o.is_leader);
+    document.getElementById('leaderLbl').textContent='當前班長：'+(leader?leader.name:'—');
+    const s=d.stats||{};
+    document.getElementById('stToday').textContent='$'+(s.today_income||0);
+    document.getElementById('stTodayDisp').textContent=s.today_dispatch||0;
+    document.getElementById('stTodayStreet').textContent=s.today_street||0;
+    document.getElementById('stMonth').textContent='$'+(s.month_income||0);
+    document.getElementById('stDisp').textContent=s.month_dispatch||0;
+    document.getElementById('stStreet').textContent=s.month_street||0;
+    document.getElementById('stFee').textContent='$'+(s.month_fee||0);
+    // #2b 本月應繳派遣費 = 基本行費 $2000 ＋ 每趟$10抽成(month_fee) − 班長分潤(有派車權限才扣)
+    const BASE_FEE=2000;
+    const _leadDeduct = me.can_dispatch ? (s.lead_commission||0) : 0;
+    document.getElementById('stPayable').textContent='$'+(BASE_FEE+(s.month_fee||0)-_leadDeduct);
+    const _pn=document.getElementById('stPayableNote'); if(_pn) _pn.textContent='';   // 班長分潤金額不顯示（機制照算、照折抵）
+    // 派車班長分潤（有派過單才顯示）
+    const lt=s.lead_dispatched||0;
+    document.getElementById('leadShareBlock').style.display=me.can_dispatch?'block':'none';  // #2a 有派車(班長)權限就看得到,不管當下是否在當班長
+    document.getElementById('stLeadTrips').textContent=lt;
+    // 班長分潤金額不顯示；只顯示派出趟數 stLeadTrips（lead_commission 後端仍照算）
+
+    // 派遣分數權重
+    document.getElementById('stFul').textContent=(s.fulfillment!=null?s.fulfillment:'—')+'%';
+    document.getElementById('stRate').textContent='★'+(s.rating!=null?s.rating.toFixed(1):'—');
+    const dm=s.dispatch_mode||{label:'傳統模式',desc:'',weights:{queue:100,distance:0,rating:0,fulfillment:0}};
+    document.getElementById('dmBadge').textContent=dm.label;
+    document.getElementById('dmName').textContent=dm.label;
+    document.getElementById('dmDesc').textContent=dm.desc||'';
+    const W=dm.weights||{}, items=[['排班順位',W.queue],['距離',W.distance],['乘客評價',W.rating],['履約率',W.fulfillment]];
+    document.getElementById('wbars').innerHTML=items.map(([nm,v])=>{
+      v=v||0; const dim=v===0?'opacity:.4':'';
+      return `<div style="margin:7px 0;${dim}"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span>${nm}</span><span style="font-weight:800;color:var(--brand2)">${v}%</span></div><div style="height:8px;background:var(--bg);border:1px solid var(--line);border-radius:100px;overflow:hidden"><div style="height:100%;width:${v}%;background:var(--grad);border-radius:100px"></div></div></div>`;
+    }).join('');
+
+    // ── 班長模式 ──
+    const meLeader=!!me.is_leader;
+    document.getElementById('navLeader').style.display='none';  // 班長調度台分頁：目前不開放此功能、隱藏（要復活改回 meLeader?'flex':'none'）
+    document.getElementById('lockBtn').style.display='block';   // #5b 鎖定地圖全部人都有（原本只給班長）
+    document.getElementById('homeDispatch').style.display=(me.is_leader||me.is_admin)?'flex':'none';  // 無線電叫車：當班班長或管理員（2026-07-02 開放admin）
+    document.getElementById('demoBtn').style.display='none';  // 模擬LINE叫車：關閉（使用者要拿掉）。要復原改回 (meLeader||me.is_admin)?'block':'none'
+    updateDrivers(d.online);   // 把所有車的即時位置畫到地圖
+    fitTopbar();   // 狀態文字/字級變 → 重算按鈕列讓位
+    showDest(NAV_ENABLED && d.active ? d.active.pickup_normalized : null);   // 導航＝加值功能；NAV_ENABLED 關→不標上車點/不畫線。接到單→標上車點+線；沒單→清掉
+    const blBtn=document.getElementById('becomeLeaderBtn');
+    if(meLeader){ blBtn.textContent='換回司機'; blBtn.style.opacity='1'; blBtn.style.display=''; blBtn.onclick=resignLeader; }   // #8 當班長時可換回司機
+    else if(me.can_dispatch||me.is_admin){ blBtn.textContent='換我當班長'; blBtn.style.opacity='1'; blBtn.style.display=''; blBtn.onclick=becomeLeader; }
+    else { blBtn.style.display='none'; }   // 沒後台派車權限 → 不能自己當班長
+    // 🤖 AI 待開報名 → 顯示在「首頁」浮層（班長一眼看到；確認/改地址 → 開啟報名 → 司機才看得到）
+    // d.pending_leader 後端已只發給有派車權限者，所以這裡直接用即可
+    const hp=document.getElementById('homePending');
+    const pend=(d.pending_leader||[]);
+    const _ae=document.activeElement; const _typingPend=_ae&&/^(pa|nc)-/.test(_ae.id||'');
+    if(_typingPend){ /* 班長正在補地址/選台數 → 略過重繪,免被 1.5s 刷新洗掉輸入 */ }
+    else if(pend.length){
+      pendChase={};
+      hp.innerHTML = pend.map(o=>{
+        const isPhone = o.source==='phone';
+        const head = isPhone ? '📞 來電待派 · 選台數派車(地址沒問到可留空)' : '🤖 AI 接到，待你確認開放';
+        const _raw=(o.pickup_normalized||''); const ph = /待補地址|待確認/.test(_raw) ? '' : _raw.replace(/&/g,'&amp;').replace(/"/g,'&quot;');   // 佔位假地址→留空,逼班長填真地址
+        const chase = (o.note && String(o.note).indexOf('催車')>=0) ? String(o.note).replace(/[<>]/g,'') : '';   // E3 催車保險
+        pendChase[o.id]=chase;
+        const chaseBar = chase ? `<div style="background:#fee2e2;color:#991b1b;border:2px solid #ef4444;border-radius:10px;padding:11px 12px;margin-bottom:8px;line-height:1.45"><div style="font-weight:900;font-size:19px">🔁 ${chase}</div><div style="font-weight:700;font-size:14px;margin-top:3px">有車在路上，派前請確認</div></div>` : '';
+        return `
+        <div class="block" style="padding:13px;border:1px solid ${chase?'#ef4444':'var(--brand2)'};margin-bottom:8px;box-shadow:var(--shadow)">
+          <div style="font-weight:800;font-size:12.5px;color:var(--brand2);margin-bottom:7px">${head}</div>${chaseBar}
+          <input id="pa-${o.id}" value="${ph}" placeholder="上車地址（沒問到可留空、司機無線電問你）" style="width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:11px 13px;font-size:16px;font-weight:800;font-family:inherit;margin-bottom:6px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+            <span style="font-size:11.5px;color:var(--gray)">📞 ${o.caller_number||'—'}</span>
+            <span style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--ink)">幾台車
+              <select id="nc-${o.id}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 9px;font-size:15px;font-weight:800;font-family:inherit">${[1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join('')}</select>
+            </span>
+          </div>
+          <div class="obtns" style="grid-template-columns:1fr 1.5fr 1.1fr;gap:7px"><button class="btn skip" style="padding:14px 4px;font-size:14px" onclick="rejectPending('${o.id}')">🚫 無效</button><button class="btn join" style="padding:14px 4px;font-size:14.5px" onclick="openSignup('${o.id}')">📢 開啟報名派車</button><button class="btn skip" style="padding:14px 4px;font-size:14px;color:#E8821A;border-color:#E8821A" onclick="flagInaccurate('${o.id}')">⚠️ 辨識不準</button></div>
+        </div>`;}).join('');
+      hp.style.display='block';
+    } else { hp.style.display='none'; }
+
+    if(meLeader && d.leader){
+      const box=document.getElementById('ldOrders');
+      box.innerHTML = d.leader.length ? d.leader.map(o=>{
+        const warn=o.status==='needs_human_review';
+        const names=(o.signups&&o.signups.length)?o.signups.map(s=>s.name.trim()).join('、'):'尚無報名';
+        const pre=(o.signups&&o.signups[0])?o.signups[0].id:'';
+        const opts=d.online.filter(x=>x.state!=='下馬').map(x=>`<option value="${x.id}" ${x.id===pre?'selected':''}>${x.name.trim()}（${x.state}${x.pos_label?(' '+x.pos_label):''}）</option>`).join('');
+        const ns=o.noshow_warn;
+        const nsHtml=ns?`<div style="background:rgba(255,71,87,.12);border:1px solid var(--red);color:var(--red);border-radius:10px;padding:8px 11px;font-size:12.5px;font-weight:800;margin-bottom:10px">⚠️ 此客人曾放鳥 ${ns.count} 次${ns.phone?'（電話）':''}${ns.address?'（地址）':''}——派車前請先確認客人能否等待</div>`:'';
+        return `<div class="block" style="padding:14px;${(warn||ns)?'border:1px solid var(--red)':''}">
+          <div class="li" style="padding-bottom:6px"><div class="lt" style="font-weight:800;font-size:17px">${addrPending(o)?'<span style="color:var(--brand2)">📢 請班長正確唸地址</span>':o.pickup_normalized}</div>
+            <div class="rt" style="font-size:11.5px;font-weight:800;color:#fff;background:${warn?'var(--red)':'var(--brand2)'};padding:3px 10px;border-radius:100px">${warn?'⚠️無人報名':'廣播中'}</div></div>
+          <div style="font-size:13px;color:var(--gray);margin-bottom:6px">📞 ${o.caller_number||'—'}</div>
+          ${nsHtml}
+          <div style="font-size:13px;margin-bottom:10px">報名：<b>${names}</b></div>
+          <button class="btn done" style="width:100%;margin-bottom:8px" onclick="takeSelf('${o.id}')">🙋 我自己接這單（直接載客）</button>
+          <div style="display:flex;gap:8px;margin-bottom:8px"><select id="asg-${o.id}" style="flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px;font-family:inherit;font-size:13px">${opts}</select>
+            <button class="btn join" style="width:auto;padding:9px 18px;flex:0 0 auto" onclick="assignOrder('${o.id}')">指派</button></div>
+          <div class="obtns two"><button class="btn skip" onclick="cancelOrder('${o.id}')">🗑️ 刪除</button><button class="btn join" onclick="rebroadcast('${o.id}')">📢 再次廣播</button></div>
+        </div>`;
+      }).join('') : '<div style="text-align:center;color:var(--gray);padding:36px">目前沒有廣播中或待指派的訂單</div>';
+    }
+  }
+
+  // 上下線（上班/收工）
+  let curOnline = true;
+  async function goOnline(){ curOnline=true; await act('online'); centerYongji(); }   // #2 上線→定位永吉橋
+  function goOffline(){ confirmOffline(); }   // 改走美化下線 sheet（左上車車 icon 也呼叫這個）
+  function confirmOffline(){ if(lastMe && lastMe.is_online===false) return; document.getElementById('offMask').classList.add('show'); document.getElementById('offSheet').classList.add('show'); }
+  function closeOffSheet(){ document.getElementById('offMask').classList.remove('show'); document.getElementById('offSheet').classList.remove('show'); }
+  async function doOfflineConfirmed(){ closeOffSheet(); curOnline=false; await act('offline'); }
+  function toggleShift(){ if(curOnline) goOffline(); else goOnline(); }
+
+  // 帳號：修改密碼 / 登出
+  async function changePw(){
+    const oldp=prompt('請輸入目前密碼（首次預設 0000）'); if(oldp===null) return;
+    const np=prompt('請輸入新密碼（至少 4 碼）'); if(np===null) return;
+    if((np||'').trim().length<4){ alert('新密碼至少 4 碼'); return; }
+    const r=await fetch(`/api/driver/${DID}/password`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old:oldp,new:np})});
+    const j=await r.json().catch(()=>({}));
+    alert(j.ok?'密碼已更新':'修改失敗：目前密碼不正確或新密碼太短');
+  }
+  async function logout(){ if(!confirm('確定要登出？')) return; try{ localStorage.removeItem('nc_plate'); localStorage.removeItem('nc_pw'); }catch(e){} await fetch('/api/go/auth/logout',{method:'POST'}); location.href='/go/login'; }
+
+  // 班長動作
+  async function assignOrder(oid){ const sel=document.getElementById('asg-'+oid); if(!sel||!sel.value) return;
+    const res=await fetch(`/api/orders/${oid}/assign`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({driver_id:sel.value, by:DID})});   // by=DID → 算這位班長派的單，完成後分潤
+    const j=await res.json().catch(()=>({})); if(!j.ok) alert('指派失敗：該司機可能已在揹娃娃或不在線'); refresh(); }
+  // 🤖 AI 待開報名：班長確認/改地址 → 開啟報名（司機才看得到、可搶）
+  async function openSignup(oid){
+    const chase=pendChase[oid];   // E3 催車保險：這通疑似催車 → 派前跳確認，防重複派車
+    if(chase && !confirm('⚠️ 這通疑似「催車」！\n'+chase+'\n\n有車在路上，派前請確認。\n確定要再派一台嗎？')) return;
+    const inp=document.getElementById('pa-'+oid); const pk=inp?inp.value.trim():''; const noAddr=(!pk || /待補地址|待確認/.test(pk));
+    const nsel=document.getElementById('nc-'+oid); const needed=nsel?(parseInt(nsel.value)||1):1;
+    await post(`/api/orders/${oid}/open-signup`,{pickup:(noAddr?'':pk), needed}); refresh(); }
+  async function rejectPending(oid){ if(!confirm('確認這通是無效來電？將刪除此待確認單。')) return; await post(`/api/orders/${oid}/reject`,{}); refresh(); }
+  // ⚠️ 班長回報「辨識不準」→ 進後台待校正清單（教 AI 用；不影響本單派車）。免確認、立刻變樣、refresh 後仍顯示已標記（feed 帶 flagged_inaccurate）
+  async function flagInaccurate(oid){ try{ await post(`/api/orders/${oid}/flag-inaccurate`,{on:true}); }catch(e){} const inp=document.getElementById('pa-'+oid); const pk=inp?inp.value.trim():''; const noAddr=(!pk || /待補地址|待確認/.test(pk)); const nsel=document.getElementById('nc-'+oid); const needed=nsel?(parseInt(nsel.value)||1):1; await post(`/api/orders/${oid}/open-signup`,{pickup:(noAddr?'':pk), needed}); refresh(); }
+  // 班長自己接這單（含自己無線電叫的）→ 直接派給自己、跳首頁看載客畫面
+  async function takeSelf(oid){
+    if(lastMe && (lastMe.is_online===false || lastMe.state==='下馬')){ alert('你目前下線/下馬，要先上線、上馬才能接單'); return; }
+    if(!confirm('這單你自己接？會直接派給你載客。')) return;
+    const res=await fetch(`/api/orders/${oid}/assign`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({driver_id:DID, by:DID})});
+    const j=await res.json().catch(()=>({}));
+    if(!j.ok){ alert('接單失敗：你可能已在揹娃娃，或這單已被處理'); refresh(); return; }
+    document.querySelector('.navi[data-s=home]').click(); refresh();   // 跳首頁看接單/載客畫面
+  }
+  async function becomeLeader(){ if(confirm('要接手當班長嗎？')){ await post(`/api/driver/${DID}/become-leader`); refresh(); } }
+  async function resignLeader(){ if(confirm('要換回一般司機嗎？（會卸下你的班長身分）')){ await post(`/api/driver/${DID}/resign-leader`); refresh(); } }   // #8 換回司機
+  async function leaderCreate(){ const pk=document.getElementById('ldPickup').value.trim(); if(!pk){ alert('請輸入上車地點'); return; } if(busy.has('ldcreate')) return; busy.add('ldcreate'); const ph=document.getElementById('ldPhone').value.trim(); try{ await post('/api/demo/order',{pickup:pk,phone:ph}); document.getElementById('ldPickup').value=''; document.getElementById('ldPhone').value=''; } finally { busy.delete('ldcreate'); refresh(); } }
+  // 首頁：無線電講完即建單廣播全線
+  // 無線電叫車：跳數字鍵盤選台數（不壓＝預設 1 台）
+  let radioInput='';
+  function radioRender(){ const n=Math.max(1,Math.min(parseInt(radioInput)||1,10)); document.getElementById('radioNum').textContent=radioInput||'1'; document.getElementById('radioGo').textContent='確定派 '+n+' 台'; }
+  function quickDispatch(){ radioInput=''; radioRender(); document.getElementById('radioMask').classList.add('show'); document.getElementById('radioPad').classList.add('show'); }
+  function closeRadio(){ document.getElementById('radioMask').classList.remove('show'); document.getElementById('radioPad').classList.remove('show'); }
+  function radioKey(d){ if((radioInput+d).length>2) return; const v=parseInt(radioInput+d); if(v>10){ radioInput='10'; } else { radioInput=(radioInput+d).replace(/^0+/,'')||'0'; } radioRender(); }
+  function radioBack(){ radioInput=radioInput.slice(0,-1); radioRender(); }
+  function radioClear(){ radioInput=''; radioRender(); }
+  async function radioConfirm(){ const n=Math.max(1,Math.min(parseInt(radioInput)||1,10)); closeRadio(); await post('/api/dispatch/radio',{count:n, by:DID}); document.querySelector('.navi[data-s=home]').click(); refresh(); }
+  async function rebroadcast(oid){ await post(`/api/orders/${oid}/rebroadcast`); refresh(); }
+  async function cancelOrder(oid){ if(!confirm('確定刪除這張待處理訂單？')) return; await post(`/api/orders/${oid}/cancel`); refresh(); }
+
+  // 班長：上線名單代操作
+  let drvActId=null;
+  function openDrvActions(id,name){ drvActId=id; document.getElementById('drvActTitle').textContent=name||'司機'; document.getElementById('drvMask').classList.add('show'); document.getElementById('drvActions').classList.add('show'); }
+  function closeDrvActions(){ document.getElementById('drvMask').classList.remove('show'); document.getElementById('drvActions').classList.remove('show'); drvActId=null; }
+  async function drvAct(kind){
+    if(!drvActId) return; const id=drvActId;
+    if(kind==='assign-direct'){ if(!confirm('直接指派一張派遣任務給這位司機？（會計派遣費）')) return; await post(`/api/driver/${id}/assign-direct`,{by:DID}); }
+    else if(kind==='rush'){ if(!confirm('壓衝趟給這位司機？（不洗排班順位，完成後回原順位）')) return; const r=await fetch(`/api/driver/${id}/rush`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({by:DID})}); const j=await r.json().catch(()=>({})); if(!j.ok) alert('壓衝趟失敗：該司機可能載客中或不在線'); }
+    else if(kind==='depart'){ await post(`/api/driver/${id}/depart`); }
+    else if(kind==='dismount'){ const r=await post(`/api/driver/${id}/dismount`); if(r&&r.ok===false){ alert(r.error||'操作失敗'); closeDrvActions(); return; } }
+    else if(kind==='pull-comp'){ await post(`/api/driver/${id}/pull-comp`); }
+    closeDrvActions(); refresh();
+  }
+
+  async function refresh(){ if(_superseded) return; try{ const r=await fetch(`/api/go/${DID}/feed`); if(r.status===409){ let j={}; try{ j=await r.json(); }catch(e){} showSuperseded(j.error); return; } if(r.status===401){ location.href='/go/login'; return; } render(await r.json()); }catch(e){ console.error(e); } }
+  function rerender(){ if(lastData) render(lastData); }
+  // 班長編輯地址(AI建單 pa-/nc- 或溢單 data-ovf-edit)時暫停自動刷新 → 停止 DOM 重繪,免 Android 軟鍵盤/輸入被打斷(修「地址打不進去」)
+  document.addEventListener('focusin', function(e){ var t=e.target; if(t && (/^(pa|nc)-/.test(t.id||'') || (t.dataset&&t.dataset.ovfEdit))) window._editUntil=Date.now()+6000; });
+  document.addEventListener('input', function(e){ var t=e.target; if(t && (/^(pa|nc)-/.test(t.id||'') || (t.dataset&&t.dataset.ovfEdit))) window._editUntil=Date.now()+6000; });
+  document.addEventListener('focusout', function(e){ var t=e.target; if(t && (/^(pa|nc)-/.test(t.id||'') || (t.dataset&&t.dataset.ovfEdit))) window._editUntil=Date.now()+1500; });   // 離開欄位 1.5s 後恢復
+  function loop(){ if(Date.now()>=(window._editUntil||0)) refresh(); setTimeout(loop, 1500); }
+
+  // 敬老 iframe 送出一筆後，把金額回寫派遣系統車資（本日/本月車資才算得到）
+  window.addEventListener('message', function(ev){
+    if (ev.origin !== 'https://eldercard.jinti.studio') return;   // 只收敬老 app 來的訊息
+    var d = ev.data;
+    if (!d || d.type !== 'eldercard-trip-logged') return;
+    var fare = Number(d.fare) || 0;
+    if (fare <= 0) return;
+    fetch(`/api/go/${DID}/elderly-fare`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ fare: fare, jinti_trip_id: d.tripId || null })
+    }).then(function(r){return r.json();}).then(function(j){
+      if (j && j.ok) { refresh(); }   // 立即重整 feed，本日/本月車資跟著更新
+    }).catch(function(){});
+  }, false);
+  document.addEventListener('click', function init(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } document.removeEventListener('click',init); }, {once:true});
+
+  // ── Google 地圖（即時 GPS + 全車位置 + 班長鎖定全圖）──
+  let gmap=null, selfMarker=null, driverMarkers={}, mapLocked=false, lastSelf=null, lastPost=0, geoActive=false, geoWatchId=null, lastGeoAt=0, myPlate='';
+  // 精緻深色：藍紫底 + 青/紫路面
+  const DARK_STYLE=[
+    {elementType:'geometry',stylers:[{color:'#121a30'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#0b1020'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#7c89b8'}]},
+    {featureType:'poi',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'landscape',elementType:'geometry',stylers:[{color:'#0f1730'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#243154'}]},
+    {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#2f4470'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#3c5599'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#8b93c0'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#0a1f3e'}]},
+  ];
+  // 清爽淺色：柔和淺灰底 + 白路 + 淺藍水（POI/大眾運輸隱藏，與深色版一樣乾淨）
+  const LIGHT_STYLE=[
+    {elementType:'geometry',stylers:[{color:'#eef1f6'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#ffffff'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#59627a'}]},
+    {featureType:'poi',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'landscape',elementType:'geometry',stylers:[{color:'#f5f7fb'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#ffffff'}]},
+    {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#ffffff'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#ffe6a8'}]},
+    {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#f0cf7a'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#6b7488'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#bfe0ef'}]},
+  ];
+  // 賽博朋克：紫黑底 + 桃紅路面 + 青色高速描邊
+  const CYBER_STYLE=[
+    {elementType:'geometry',stylers:[{color:'#14082a'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#0a0118'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#a78bd0'}]},
+    {featureType:'poi',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'landscape',elementType:'geometry',stylers:[{color:'#1a0a33'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#3a1247'}]},
+    {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#5a1a52'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#8a1e63'}]},
+    {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#05D9E8'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#c69be0'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#0a0628'}]},
+  ];
+  // 競速賽車：深色柏油 + 紅描邊賽道
+  const RACE_STYLE=[
+    {elementType:'geometry',stylers:[{color:'#15171c'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#0a0b0e'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#9aa0ac'}]},
+    {featureType:'poi',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'landscape',elementType:'geometry',stylers:[{color:'#101216'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#2a2d34'}]},
+    {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#3a3e47'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#5a1010'}]},
+    {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#E10600'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#c0c4cc'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#0a0c12'}]},
+  ];
+  // 太空：深藍靛底 + 發光藍路 + 深色水域
+  const SPACE_STYLE=[
+    {elementType:'geometry',stylers:[{color:'#0a0e22'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#05060f'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#8aa0d8'}]},
+    {featureType:'poi',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'landscape',elementType:'geometry',stylers:[{color:'#0c1230'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#1c2a5a'}]},
+    {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#28407e'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#3a5ab0'}]},
+    {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#7aa2ff'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#9ab0e8'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#070a1c'}]},
+  ];
+  // 戰鬥機雷達：深綠黑底 + 磷光綠路網
+  const RADAR_STYLE=[
+    {elementType:'geometry',stylers:[{color:'#04140b'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#020a05'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#3fae77'}]},
+    {featureType:'poi',stylers:[{visibility:'off'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]},
+    {featureType:'landscape',elementType:'geometry',stylers:[{color:'#051a10'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#0c3a22'}]},
+    {featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#115233'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#188f4c'}]},
+    {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#00ff66'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#5fd699'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#03100a'}]},
+  ];
+  // ── 地圖:Google Maps(深色)。地址查詢仍走免費 Nominatim,不碰 Google geocode ──
+  let mapStyle=(localStorage.getItem('mapStyle')==='sat'?'sat':'road');
+  const G_KEY='{{MAPS_KEY}}';
+  function _gStyle(){   // 地圖樣式跟著主題：淺色主題→淺色地圖、深色/特效主題→對應深色地圖
+    var t=document.documentElement.getAttribute('data-theme')||'light';
+    if(t.indexOf('light')>=0) return (typeof LIGHT_STYLE!=='undefined'&&LIGHT_STYLE)?LIGHT_STYLE:[];   // light / dispatcher-light
+    if(t==='cyber' && typeof CYBER_STYLE!=='undefined') return CYBER_STYLE;
+    if(t==='radar' && typeof RADAR_STYLE!=='undefined') return RADAR_STYLE;
+    if(t==='race'  && typeof RACE_STYLE!=='undefined')  return RACE_STYLE;
+    if(t==='space' && typeof SPACE_STYLE!=='undefined') return SPACE_STYLE;
+    return (typeof DARK_STYLE!=='undefined'&&DARK_STYLE)?DARK_STYLE:[];   // dark / dispatcher-dark / 其他深色
+  }
+  function carColor(o){ o=o||{};
+    if(o.state==='下馬') return '#8A94A6';
+    switch(o.pos_tier){ case 'rush': return '#FF4757'; case 'out': return '#06C167'; case 'carry': return '#7C3AED'; case 'comp': return '#F5B700'; case 'idle': return '#2563EB'; default: return '#2563EB'; }
+  }
+  function carZ(o){ o=o||{}; if(o.state==='下馬') return 1; const n=parseInt((o.pos_label||'').replace(/\D+/g,''))||99; const rank=100-Math.min(n,99); if(o.pos_tier==='comp') return 500+rank; if(o.pos_tier==='idle'||o.pos_tier==='rush') return 300+rank; return 100+rank; }
+  function carNum(n){ const m=(n||'').match(/\d+/); return m?m[0]:'?'; }
+  function plateNum(p){ p=(p||'').toUpperCase().trim(); const parts=p.split('-').filter(Boolean); if(parts.length>=2){ let best=parts[0],bc=-1; for(const s of parts){ const c=(s.match(/\d/g)||[]).length; if(c>bc){ bc=c; best=s; } } return best; } const m=p.match(/\d+/); return m?m[0]:(p||'?'); }
+  function carShownOnMap(o){ o=o||{}; if(o.state==='下馬') return false; return (o.pos_tier==='idle'||o.pos_tier==='comp'||o.pos_tier==='rush'); }
+  function trackGeo(n){ try{ fetch('/api/usage/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'geocode_driver',n:n||1})}); }catch(e){} }
+  function reverseGeocode(ll){ return new Promise(res=>{ if(!ll||ll.lat==null||ll.lng==null){res(null);return;} try{ trackGeo(1); fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=0&accept-language=zh-TW&lat='+ll.lat+'&lon='+ll.lng).then(r=>r.ok?r.json():null).then(j=>res(j&&j.display_name?j.display_name.replace(/^臺灣|^台灣|,\s*臺灣|,\s*台灣/g,'').trim():null)).catch(()=>res(null)); }catch(e){ res(null); } }); }
+  function carIcon(c){ return {path:google.maps.SymbolPath.CIRCLE, scale:15, fillColor:c, fillOpacity:1, strokeColor:'#fff', strokeWeight:3}; }
+  const carLabel=t=>({text:String(t||''),color:'#fff',fontSize:'11px',fontWeight:'800'});
+  let YONGJI={lat:23.9756,lng:121.5717}, SERVICE_BOUNDS=null, LOCK_ZOOM=13;
+  function buildServiceBounds(){ try{ if(window.google&&google.maps) SERVICE_BOUNDS=new google.maps.LatLngBounds({lat:23.940,lng:121.575},{lat:24.010,lng:121.635}); }catch(e){} }
+  function centerYongji(){ if(gmap){ gmap.setZoom(15); gmap.panTo(YONGJI); } }
+  function loadGMaps(){
+    if(gmap||document.getElementById('gmaps-js')||!G_KEY) return;
+    const s=document.createElement('script'); s.id='gmaps-js'; s.async=true;
+    s.src='https://maps.googleapis.com/maps/api/js?key='+G_KEY+'&callback=initGMap';
+    document.head.appendChild(s);
+    try{ fetch('/api/usage/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'map_load'})}); }catch(e){}
+  }
+  window.initGMap=function(){
+    const el=document.getElementById('map'); if(!el||!window.google||gmap) return;
+    gmap=new google.maps.Map(el,{center:YONGJI,zoom:15,disableDefaultUI:true,gestureHandling:'greedy',clickableIcons:false,mapTypeId:(mapStyle==='sat'?'hybrid':'roadmap'),styles:(mapStyle==='sat'?[]:_gStyle()),heading:0,tilt:0,rotateControl:false,keyboardShortcuts:false});
+    try{ gmap.setHeading(0); gmap.setTilt(0); }catch(e){}
+    try{ document.getElementById('lockBtn').style.display='block'; }catch(e){}
+    buildServiceBounds(); _addStyleBtn();
+    try{ if(lastSelf) updateSelfMarker(lastSelf); }catch(e){}
+    try{ if(window.fitTopbar) fitTopbar(); }catch(e){}
+    [300,900,1800].forEach(function(ms){ setTimeout(function(){ try{ google.maps.event.trigger(gmap,'resize'); }catch(e){} }, ms); });   // 初始化後補 resize:防容器晚定尺寸→地圖空白(冪等、真手機無害)
+  };
+  window.addEventListener('resize', function(){ try{ if(gmap&&window.google) google.maps.event.trigger(gmap,'resize'); }catch(e){} });
+  function applyMapTheme(){ if(gmap && mapStyle!=='sat'){ try{ gmap.setOptions({styles:_gStyle()}); }catch(e){} } }
+  function _addStyleBtn(){
+    try{ if(document.getElementById('mapStyleBtn')) return; const b=document.createElement('button'); b.id='mapStyleBtn'; b.type='button'; b.title='切換 街道/衛星';
+      b.style.cssText='position:absolute;left:12px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:6;width:42px;height:42px;line-height:42px;text-align:center;font-size:21px;cursor:pointer;background:#fff;border:0;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.45)';
+      b.innerHTML=(mapStyle==='sat'?'🗺️':'🛰️'); b.onclick=cycleMapStyle;
+      const home=document.getElementById('home'); if(home) home.appendChild(b);
+    }catch(e){}
+  }
+  function cycleMapStyle(){ mapStyle=(mapStyle==='sat')?'road':'sat'; try{ localStorage.setItem('mapStyle',mapStyle); }catch(e){} if(gmap){ try{ gmap.setMapTypeId(mapStyle==='sat'?'hybrid':'roadmap'); gmap.setOptions({styles:(mapStyle==='sat'?[]:_gStyle())}); setTimeout(function(){ try{ google.maps.event.trigger(gmap,'resize'); }catch(e){} },120); }catch(e){} } const b=document.getElementById('mapStyleBtn'); if(b) b.innerHTML=(mapStyle==='sat'?'🗺️':'🛰️'); }
+  function updateSelfMarker(ll){
+    if(!gmap) return;
+    const txt=myPlate?plateNum(myPlate):'我'; const col=carColor(lastMe);
+    if(!selfMarker){ selfMarker=new google.maps.Marker({map:gmap,position:ll,icon:carIcon(col),label:carLabel(txt),zIndex:9999}); }
+    else { selfMarker.setPosition(ll); selfMarker.setIcon(carIcon(col)); selfMarker.setLabel(carLabel(txt)); }
+  }
+  function updateDrivers(online){
+    if(!gmap||!online) return;
+    const seen={};
+    online.forEach(o=>{
+      if(o.is_me){ myPlate=o.plate||''; if(geoActive){ if(selfMarker) selfMarker.setIcon(carIcon(carColor(o))); return; } }
+      if(o.lat==null||o.lng==null) return;
+      if(!o.is_me && !carShownOnMap(o)) return;
+      seen[o.id]=1;
+      const pos={lat:o.lat,lng:o.lng}; const lbl=plateNum(o.plate);
+      let m=driverMarkers[o.id];
+      if(!m){ m=new google.maps.Marker({map:gmap,position:pos,icon:carIcon(carColor(o)),label:carLabel(lbl),title:(o.name||'').trim(),zIndex:carZ(o)}); driverMarkers[o.id]=m; }
+      else { m.setPosition(pos); m.setIcon(carIcon(carColor(o))); m.setLabel(carLabel(lbl)); m.setZIndex(carZ(o)); }
+    });
+    Object.keys(driverMarkers).forEach(id=>{ if(!seen[id]){ driverMarkers[id].setMap(null); delete driverMarkers[id]; } });
+  }
+  function toggleLock(){
+    mapLocked=!mapLocked; const b=document.getElementById('lockBtn'); b.classList.toggle('on',mapLocked);
+    if(mapLocked){ b.textContent='🔒 已鎖定（全區）'; if(!SERVICE_BOUNDS) buildServiceBounds(); if(gmap&&SERVICE_BOUNDS){ gmap.panTo(SERVICE_BOUNDS.getCenter()); gmap.setZoom(LOCK_ZOOM); } }
+    else { b.textContent='🔓 鎖定全圖'; followSelf(); }
+  }
+  function fitAllCars(){ if(!gmap||!window.google) return; const b=new google.maps.LatLngBounds(); let n=0; Object.values(driverMarkers).forEach(m=>{ b.extend(m.getPosition()); n++; }); if(n===0&&selfMarker){ b.extend(selfMarker.getPosition()); n++; } if(n>0) gmap.fitBounds(b,70); }
+  function followSelf(){ if(gmap&&lastSelf){ gmap.setZoom(15); gmap.panTo(lastSelf); } }
+  let destMarker=null, destLine=null, destFor=null, navOverviewUntil=0;
+  function clearDest(){ if(destMarker){destMarker.setMap(null);destMarker=null;} if(destLine){destLine.setMap(null);destLine=null;} destFor=null; }
+  function updateDestLine(){ if(!destMarker||!lastSelf||!gmap) return; const path=[lastSelf,destMarker.getPosition()]; if(!destLine){ destLine=new google.maps.Polyline({map:gmap,path,geodesic:true,strokeColor:'#2563EB',strokeOpacity:.85,strokeWeight:5}); } else destLine.setPath(path); }
+  function showDest(pickup){
+    if(!gmap) return;
+    if(!pickup){ clearDest(); return; }
+    if(destFor===pickup){ updateDestLine(); return; }
+    destFor=pickup;
+    const q=/花蓮|吉安|新城|壽豐/.test(pickup)?pickup:('花蓮 '+pickup);
+    trackGeo(1);
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q='+encodeURIComponent(q))
+      .then(r=>r.ok?r.json():null).then(arr=>{
+        if(destFor!==pickup) return; if(!arr||!arr[0]) return;
+        const loc={lat:parseFloat(arr[0].lat),lng:parseFloat(arr[0].lon)};
+        if(!destMarker){ destMarker=new google.maps.Marker({map:gmap,zIndex:9998,title:'上車點'}); }
+        destMarker.setPosition(loc);
+        if(lastSelf&&window.google){ const b=new google.maps.LatLngBounds(); b.extend(lastSelf); b.extend(loc); gmap.fitBounds(b,90); navOverviewUntil=Date.now()+5000; }
+        updateDestLine();
+      }).catch(()=>{});
+  }
+
+  // 即時定位：跟著自己跑 + 上報後端（給其他司機/班長看）
+  function startGeo(){
+    if(window.NC_NO_GPS) return;   // DEMO 直連多開時不回報 GPS，保留地圖上散布的車
+    if(!navigator.geolocation) return;
+    if(geoWatchId!==null) return;
+    geoWatchId=navigator.geolocation.watchPosition(p=>{
+      geoActive=true;
+      lastGeoAt=Date.now();
+      const ll={lat:p.coords.latitude,lng:p.coords.longitude};
+      lastSelf=ll; updateSelfMarker(ll); updateDestLine();   // 車移動 → 連線跟著拉
+      // #4 已取消「自動跟車」：地圖不再每隔一段時間自動跳回車子所在地（要回到自己位置就按🔓鎖定全圖切換）
+      const t=Date.now(); if(t-lastPost>1000){ lastPost=t;
+        fetch(`/api/driver/${DID}/location`,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(ll)}).catch(()=>{}); }
+    }, ()=>{ geoActive=false; }, {enableHighAccuracy:true, maximumAge:1000, timeout:12000});
+  }
+  function ensureGeoWatch(){
+    if(window.NC_NO_GPS || !navigator.geolocation) return;
+    const stale = !geoWatchId || (lastGeoAt && Date.now()-lastGeoAt>45000);
+    if(stale){
+      try{ if(geoWatchId!==null) navigator.geolocation.clearWatch(geoWatchId); }catch(e){}
+      geoWatchId=null; geoActive=false; startGeo();
+    }
+  }
+
+  // App 切背景或滑掉不再自動下馬；只有司機自己按下馬才會呼叫 /dismount。
+
+  // #4 螢幕恆亮：開著就保持螢幕亮，切回前景自動重取
+  let _wakeLock=null;
+  async function requestWakeLock(){ try{ if('wakeLock' in navigator){ _wakeLock=await navigator.wakeLock.request('screen'); } }catch(e){} }
+  let _resumeAt=0, _wasHidden=false;
+  function resumeApp(){
+    if(document.hidden){ _wasHidden=true; return; }
+    if(!_wasHidden) return;   // iOS:只在真的從背景回前景才動作,擋掉 focus/pageshow 亂觸發→一直跳
+    _wasHidden=false;
+    const now=Date.now(); if(now-_resumeAt<1200) return; _resumeAt=now;
+    requestWakeLock();
+    try{ ensureAudio(); }catch(e){}
+    ensureGeoWatch();
+    refresh();
+    if((document.querySelector('.screen.active')||{}).id==='elder') setTimeout(renderElder,80);
+  }
+  document.addEventListener('visibilitychange', resumeApp);   // iOS:只留這個(真正的背景/前景信號);拿掉 pageshow/focus(iOS 亂觸發→一直跳)
+
+  // #3 安卓返回鍵：回 app 內上一個畫面 / 先關開啟的面板，而不是直接離開
+  function navSwitch(id){ document.querySelectorAll('.navi').forEach(x=>x.classList.remove('on')); document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active')); const nv=document.querySelector('.navi[data-s='+id+']'); if(nv) nv.classList.add('on'); const sc=document.getElementById(id); if(sc) sc.classList.add('active'); if(id==='elder') renderElder(); }
+
+  // 敬老紀錄：用司機的刷卡機登入碼 iframe 進外部 app；沒設定就提示請管理員設定
+  let _elderToken=null;   // 已掛載的 token，避免每次 feed 重整 iframe 閃爍
+  function renderElder(){
+    const box=document.getElementById('elderBody'); if(!box) return;
+    if(lastMe && lastMe.elder_native){ renderElderNative(box); return; }   // 🧓 新司機:原生填單;舊司機 elder_native=0 照走下面 jinti iframe(一字不改)
+    const tok=(lastMe&&lastMe.card_reader_id)?String(lastMe.card_reader_id):'';
+    if(tok){
+      if(_elderToken===tok) return;   // token 沒變就不重建（避免重新載入）
+      _elderToken=tok;
+      const pin4=(lastMe&&lastMe.elder_pin)?String(lastMe.elder_pin):'';
+      const _sc=/^[A-Za-z1-9]{6}$/.test(tok);   // 6碼英數(不含0)=短碼 → 用 ?d=;較長的 jinti token → ?t=（fork embed 只認 ?t= 長度≥16 或 ?d= 短碼）
+      const url='https://539elder.pages.dev/?'+(_sc?('d='+encodeURIComponent(tok.toUpperCase())):('t='+encodeURIComponent(tok)))+'&embed=539'+(pin4?'&pin='+encodeURIComponent(pin4):'');
+      box.innerHTML='<iframe src="'+url+'" allow="geolocation" style="width:100%;height:100%;border:0;display:block"></iframe>';
+    }else{
+      _elderToken=null;
+      box.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;text-align:center;color:var(--gray);padding:30px;line-height:1.7">請管理員在『司機管理』設定您的敬老刷卡機登入碼</div>';
+    }
+  }
+  // ── 🧓 敬老紀錄（原生填單，新司機；舊司機不會進到這）──
+  let _enBuilt=false, _enCat='敬老', _enMids=[];
+  function _enHHMM(){ var d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  function _enColonize(el){ if(!el) return; el.addEventListener('blur', function(){ var v=(el.value||'').replace(/[^0-9]/g,''); if(v.length===3) v=v.slice(0,1)+':'+v.slice(1); else if(v.length===4) v=v.slice(0,2)+':'+v.slice(2); if(/^\d{1,2}:\d{2}$/.test(v)) el.value=v; }); }
+  function renderElderNative(box){
+    var fresh=!_enBuilt;
+    if(fresh){ box.innerHTML=_enFormHtml(); _enBuilt=true; _enBind();
+      var puT=document.getElementById('enPickupTime'); if(puT){ puT.value=_enHHMM(); _enColonize(puT); }
+      _enColonize(document.getElementById('enDropoffTime'));
+    }
+    loadElderTrips();
+  }
+  function _enFormHtml(){
+    var h='';
+    h+='<style>';
+    h+='#enWrap{position:absolute;inset:0;overflow-y:auto;background:var(--bg);padding:14px 14px 44px}';
+    h+='#enWrap h1{font-size:20px;font-weight:900;margin:4px 0 14px}';
+    h+='#enWrap label{display:block;font-size:13px;color:var(--gray);font-weight:700;margin:13px 2px 6px}';
+    h+='.enCats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}';
+    h+='.enCat{padding:15px 0;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:16px;font-weight:800;cursor:pointer}';
+    h+='.enCat.on{border-color:var(--brand2);background:var(--brand2);color:#fff}';
+    h+='.enRow{display:flex;gap:8px}';
+    h+='#enWrap input{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:16px;font-family:inherit}';
+    h+='.enGpsBtn{flex:0 0 auto;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}';
+    h+='.enMid{background:none;border:1px dashed var(--line);border-radius:10px;color:var(--gray);padding:9px;width:100%;margin-top:8px;cursor:pointer;font-size:13px}';
+    h+='.enSubmit{width:100%;margin-top:18px;padding:16px;border:none;border-radius:16px;background:var(--brand2);color:#fff;font-size:17px;font-weight:800;cursor:pointer}';
+    h+='.enProgress{margin:18px 2px 10px;font-size:14px;font-weight:800;color:var(--ink)}';
+    h+='.enTrip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}';
+    h+='.enTrip .seq{color:var(--gray);font-weight:800;margin-right:6px}.enTrip .cat{font-weight:800}.enTrip .fare{font-weight:900;font-size:16px}';
+    h+='.enDel{background:none;border:none;color:var(--red);font-size:18px;cursor:pointer;padding:4px 8px}';
+    h+='</style>';
+    h+='<div id="enWrap"><h1>👴 敬老紀錄</h1>';
+    h+='<div class="enCats">';
+    h+='<button type="button" class="enCat on" data-cat="敬老">敬老</button>';
+    h+='<button type="button" class="enCat" data-cat="愛心">愛心</button>';
+    h+='<button type="button" class="enCat" data-cat="其他">其他</button>';
+    h+='<button type="button" class="enCat" data-cat="現金">現金</button>';
+    h+='</div>';
+    h+='<label>上車地點</label><div class="enRow"><input id="enPickup" placeholder="上車地點/地標"><button type="button" class="enGpsBtn" data-gps="pickup">📍</button></div>';
+    h+='<label>下車地點</label><div class="enRow"><input id="enDropoff" placeholder="下車地點/地標"><button type="button" class="enGpsBtn" data-gps="dropoff">📍</button></div>';
+    h+='<button type="button" class="enMid" id="enMidBtn">＋ 中途點</button><div id="enMidList"></div>';
+    h+='<label>上車時間 / 下車時間 (HH:MM)</label><div class="enRow"><input id="enPickupTime" placeholder="HH:MM" inputmode="numeric" maxlength="5"><input id="enDropoffTime" placeholder="HH:MM" inputmode="numeric" maxlength="5"></div>';
+    h+='<label>車資 NT$</label><input id="enFare" type="number" inputmode="numeric" placeholder="車資">';
+    h+='<label>備註（選填）</label><input id="enNote" placeholder="備註">';
+    h+='<button type="button" class="enSubmit" id="enSubmitBtn">送　出</button>';
+    h+='<div class="enProgress" id="enProgress"></div><div id="enList"></div></div>';
+    return h;
+  }
+  function _enBind(){
+    document.querySelectorAll('#enWrap .enCat').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('#enWrap .enCat').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); _enCat=b.getAttribute('data-cat'); }; });
+    document.querySelectorAll('#enWrap .enGpsBtn').forEach(function(b){ b.onclick=function(){ enGps(b.getAttribute('data-gps')); }; });
+    var mb=document.getElementById('enMidBtn'); if(mb) mb.onclick=enAddMid;
+    var sb=document.getElementById('enSubmitBtn'); if(sb) sb.onclick=submitElder;
+    var le=document.getElementById('enList'); if(le) le.onclick=function(e){ var b=e.target.closest('.enDel'); if(b) enDel(b.getAttribute('data-tid')); };
+    var ml=document.getElementById('enMidList'); if(ml) ml.onclick=function(e){ var b=e.target.closest('[data-mid]'); if(b) _enDelMid(parseInt(b.getAttribute('data-mid'))); };
+  }
+  function enAddMid(){ var name=prompt('中途點地點'); if(!name) return; _enMids.push({place:name}); _enRenderMids(); }
+  function _enRenderMids(){ var el=document.getElementById('enMidList'); if(!el) return; el.innerHTML=_enMids.map(function(mm,i){ return '<div style="font-size:13px;color:var(--gray);padding:5px 2px">↳ '+mm.place+' <button type="button" data-mid="'+i+'" style="background:none;border:none;color:var(--red);cursor:pointer">✕</button></div>'; }).join(''); }
+  function _enDelMid(i){ _enMids.splice(i,1); _enRenderMids(); }
+  async function enGps(which){
+    if(!lastSelf){ alert('還沒抓到 GPS,請稍候或手動輸入'); return; }
+    var inp=document.getElementById(which==='pickup'?'enPickup':'enDropoff'); inp.value='定位中…';
+    try{ trackGeo(1); var addr=await reverseGeocode(lastSelf); inp.value=addr||''; if(!addr) alert('反查不到地址,請手動輸入'); }catch(e){ inp.value=''; }
+  }
+  async function submitElder(){
+    var fareV=document.getElementById('enFare').value;
+    if(fareV===''||isNaN(parseInt(fareV))){ alert('請輸入車資'); return; }
+    var cid='en-'+DID+'-'+Date.now()+'-'+Math.floor(Math.random()*100000);
+    var puT=document.getElementById('enPickupTime'); var doT=document.getElementById('enDropoffTime');
+    var body={category:_enCat,fare:parseInt(fareV),
+      pickup_time:(puT&&puT.value)||null, dropoff_time:(doT&&doT.value)||null,
+      pickup:{address:document.getElementById('enPickup').value.trim(),lat:lastSelf&&lastSelf.lat,lon:lastSelf&&lastSelf.lng,source:'native'},
+      dropoff:{address:document.getElementById('enDropoff').value.trim()},
+      stopovers:_enMids.slice(),note:document.getElementById('enNote').value.trim(),client_id:cid};
+    async function post(){ var r=await fetch('/api/go/'+DID+'/elder-trip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); return await r.json(); }
+    var j=await post();
+    if(j&&j.error==='filing_locked'){ alert('本月('+(j.year||'')+'/'+(j.month||'')+')已封存('+ (j.reason||'') +'),無法新增。請聯絡管理員。'); return; }
+    if(j&&j.error==='suspected_duplicate'){
+      if(!confirm('剛剛有一筆一樣的(同日期+車資+卡別),確定還要再記一筆?')) return;
+      body.confirm_dup=true; j=await post();
+    }
+    if(j&&j.error==='sequence_taken'){ j=await post(); }
+    if(j&&j.error==='filing_locked'){ alert('本月已封存,無法新增'); return; }
+    if(j&&j.ok){ ['enFare','enNote','enPickup','enDropoff'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';}); if(puT) puT.value=_enHHMM(); if(doT) doT.value=''; _enMids=[]; _enRenderMids(); loadElderTrips(); }
+    else alert('記錄失敗'+(j&&j.error?(': '+j.error):''));
+  }
+  async function loadElderTrips(){
+    try{
+      var r=await fetch('/api/go/'+DID+'/elder-trips'); var j=await r.json(); var ts=(j&&j.trips)||[];
+      var elig=ts.filter(function(t){return t.category==='敬老'||t.category==='愛心';}).length;
+      var pe=document.getElementById('enProgress'); if(pe) pe.innerHTML='本月補助趟(敬老+愛心):<span style="color:var(--brand2)">'+elig+'</span> / 滿 50 起算 · 上限 100　|　本月共 '+ts.length+' 趟';
+      var le=document.getElementById('enList'); if(!le) return;
+      le.innerHTML = ts.length ? ts.map(function(t){
+        var a=(t.pickup_address||t.pickup_place||''); var b=(t.dropoff_address||t.dropoff_place||''); var addr=a+(b?(' → '+b):'');
+        return '<div class="enTrip"><div style="min-width:0"><span class="seq">#'+t.seq_in_month+'</span><span class="cat">'+t.category+'</span><div style="color:var(--gray);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis">'+(addr||'—')+'</div></div><div style="text-align:right;flex:0 0 auto"><div class="fare">$'+(t.fare==null?'-':t.fare)+'</div><button class="enDel" data-tid="'+t.id+'">🗑</button></div></div>';
+      }).join('') : '<div style="text-align:center;color:var(--gray);padding:22px">本月還沒有紀錄</div>';
+    }catch(e){}
+  }
+  async function enDel(tid){ if(!confirm('刪除這筆敬老紀錄?')) return; try{ var r=await fetch('/api/go/'+DID+'/elder-trip/'+tid,{method:'DELETE'}); var j=await r.json(); if(j&&j.error==='filing_locked'){ alert('本月已封存,無法刪除。'); return; } if(j&&j.error==='not_found'){ alert('紀錄不存在或已刪除'); } }catch(e){} loadElderTrips(); }
+  function _anyPanelOpen(){ return ['radioMask','fareMask','drvMask','offMask','resvMask'].some(i=>{const e=document.getElementById(i); return e&&e.classList.contains('show');}) || document.getElementById('sheet').classList.contains('show'); }
+  function _closePanels(){ closeRadio(); closeFare(); closeDrvActions(); closeOffSheet(); closeResv(); hideSheet(); }
+  function initBackButton(){
+    history.replaceState({screen:'home'},'');
+    document.querySelectorAll('.navi').forEach(n=>{ n.onclick=()=>{ const id=n.dataset.s; navSwitch(id); if(!history.state||history.state.screen!==id) history.pushState({screen:id},''); }; });
+    window.addEventListener('popstate',(e)=>{ if(_anyPanelOpen()){ _closePanels(); history.pushState({screen:(history.state&&history.state.screen)||'home'},''); return; } navSwitch((e.state&&e.state.screen)||'home'); });
+  }
+
+  (function(){ try{ const f=localStorage.getItem('fs'); if(f) document.documentElement.setAttribute('data-fs',f); }catch(e){} })();
+  markTheme(); markFs(); loop(); loadGMaps(); startGeo(); requestWakeLock(); initBackButton(); setTimeout(fitTopbar,400);
+</script>
+</body>
+</html>
